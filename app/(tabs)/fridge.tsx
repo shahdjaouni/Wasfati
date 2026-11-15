@@ -36,7 +36,8 @@ export default function FridgeScreen() {
   const [filter, setFilter] = useState<FridgeTab>('all');
   const [notice, setNotice] = useState<string | null>(null);
   const [menuId, setMenuId] = useState<string | null>(null);
-  const [mode, setMode] = useState<'actions' | 'amount' | 'category'>('actions');
+  const [mode, setMode] = useState<'actions' | 'name' | 'amount' | 'category'>('actions');
+  const [nameDraft, setNameDraft] = useState('');
   const [amountDraft, setAmountDraft] = useState('');
 
   const readyCount = useMemo(
@@ -49,7 +50,18 @@ export default function FridgeScreen() {
   function openMenu(item: PantryItem) {
     setMenuId(item.id);
     setMode('actions');
+    setNameDraft(item.name);
     setAmountDraft(item.amount ?? '');
+  }
+
+  async function saveName() {
+    if (!menuItem) return;
+    if (!nameDraft.trim()) {
+      setNotice('اكتبي اسم الصنف');
+      return;
+    }
+    await updatePantryItem(menuItem.id, { name: nameDraft });
+    setMenuId(null);
   }
 
   async function add() {
@@ -87,7 +99,9 @@ export default function FridgeScreen() {
 
   async function moveToShopping(item: PantryItem) {
     setMenuId(null);
-    const added = await addShopping([{ name: item.name, category: item.category, amount: item.amount }]);
+    const added = await addShopping([
+      { name: item.name, category: item.category, amount: item.amount, reason: 'من الثلاجة' },
+    ]);
     await deletePantryItem(item.id);
     setNotice(added > 0 ? 'نقلتها للمشتريات' : 'كانت على قائمة المشتريات، وشلتها من الثلاجة');
   }
@@ -205,6 +219,9 @@ export default function FridgeScreen() {
             {menuItem && mode === 'actions' ? (
               <>
                 <AppText style={styles.sheetTitle}>{menuItem.name}</AppText>
+                <Pressable style={styles.sheetAction} onPress={() => setMode('name')}>
+                  <AppText style={styles.sheetActionText}>تعديل الاسم</AppText>
+                </Pressable>
                 <Pressable style={styles.sheetAction} onPress={() => setMode('amount')}>
                   <AppText style={styles.sheetActionText}>تعديل الكمية</AppText>
                 </Pressable>
@@ -216,6 +233,22 @@ export default function FridgeScreen() {
                 </Pressable>
                 <Pressable style={styles.sheetAction} onPress={() => void remove(menuItem)}>
                   <AppText style={styles.sheetDelete}>حذف</AppText>
+                </Pressable>
+              </>
+            ) : null}
+            {menuItem && mode === 'name' ? (
+              <>
+                <AppText style={styles.sheetTitle}>الاسم</AppText>
+                <TextInput
+                  value={nameDraft}
+                  onChangeText={setNameDraft}
+                  placeholder="اسم الصنف"
+                  placeholderTextColor={colors.faint}
+                  style={styles.sheetInput}
+                  autoFocus
+                />
+                <Pressable style={styles.sheetSave} onPress={() => void saveName()}>
+                  <AppText style={styles.sheetSaveText}>حفظ</AppText>
                 </Pressable>
               </>
             ) : null}

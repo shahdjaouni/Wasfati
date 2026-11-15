@@ -1,5 +1,6 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import type { AppData, GuestPlan, Ingredient, PantryItem, PlanSlot, Settings } from '../types';
+import type { ShoppingLine } from '../core/shopping';
+import type { AppData, GuestPlan, PantryItem, PlanSlot, Settings } from '../types';
 import { defaultGuestPlan } from '../guests/guests';
 import { defaultSettings } from '../types';
 import { deviceStorage } from '../data/asyncStorage';
@@ -26,7 +27,11 @@ interface AppState {
     patch: { name?: string; amount?: string; category?: PantryItem['category'] },
   ) => Promise<void>;
   deletePantryItem: (id: string) => Promise<void>;
-  addShopping: (items: Ingredient[]) => Promise<number>;
+  addShopping: (items: ShoppingLine[]) => Promise<number>;
+  updateShoppingItem: (
+    id: string,
+    patch: { name?: string; amount?: string; category?: PantryItem['category']; reason?: string },
+  ) => Promise<void>;
   toggleShopping: (id: string) => Promise<void>;
   deleteShopping: (id: string) => Promise<void>;
   clearChecked: () => Promise<void>;
@@ -105,6 +110,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const result = await repoRef.current.addShopping(items);
         setData(result.data);
         return result.added;
+      },
+      async updateShoppingItem(id, patch) {
+        setData(await repoRef.current.updateShoppingItem(id, patch));
       },
       async toggleShopping(id) {
         setData(await repoRef.current.toggleShopping(id));

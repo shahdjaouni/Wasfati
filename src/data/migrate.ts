@@ -1,3 +1,4 @@
+import { coerceCategory, cleanText } from '../core/text';
 import { migrateGuestPlan } from '../guests/guests';
 import {
   DISH_KINDS,
@@ -8,6 +9,7 @@ import {
   type PlanSlot,
   type Recipe,
   type Settings,
+  type ShoppingItem,
 } from '../types';
 import { defaultSettings } from '../types';
 import { sanitizeSettings } from './settings';
@@ -76,6 +78,22 @@ export function migratePlan(value: unknown): PlanSlot[] {
   return [...byDate.values()];
 }
 
+export function migrateShoppingItem(value: unknown): ShoppingItem | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as ShoppingItem;
+  if (typeof raw.id !== 'string' || typeof raw.name !== 'string' || !cleanText(raw.name)) return null;
+  const reason = typeof raw.reason === 'string' ? cleanText(raw.reason) : '';
+  return {
+    id: raw.id,
+    name: cleanText(raw.name),
+    category: coerceCategory(raw.category),
+    amount: typeof raw.amount === 'string' && cleanText(raw.amount) ? cleanText(raw.amount) : undefined,
+    checked: raw.checked === true,
+    createdAt: typeof raw.createdAt === 'string' && raw.createdAt ? raw.createdAt : '1970-01-01T00:00:00.000Z',
+    reason: reason || undefined,
+  };
+}
+
 export function migrateApp(parsed: Partial<AppData>): AppData {
   return {
     recipes: Array.isArray(parsed.recipes)
@@ -84,7 +102,9 @@ export function migrateApp(parsed: Partial<AppData>): AppData {
     pantry: Array.isArray(parsed.pantry)
       ? parsed.pantry.map(migratePantryItem).filter((item): item is PantryItem => item !== null)
       : [],
-    shopping: Array.isArray(parsed.shopping) ? parsed.shopping : [],
+    shopping: Array.isArray(parsed.shopping)
+      ? parsed.shopping.map(migrateShoppingItem).filter((item): item is ShoppingItem => item !== null)
+      : [],
     settings: sanitizeSettings(parsed.settings ?? defaultSettings()),
     cookLog: migrateCookLog(parsed.cookLog),
     plan: migratePlan(parsed.plan),

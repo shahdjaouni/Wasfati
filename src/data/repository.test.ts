@@ -68,7 +68,17 @@ describe('local repository', () => {
           { id: 'dated', name: 'قرنبيط', category: 'vegetables', addedAt: '2026-11-01T00:00:00.000Z' },
           { id: 'plain', name: 'بصل', category: 'vegetables' },
         ],
-        shopping: [],
+        shopping: [
+          {
+            id: 'milk',
+            name: ' لبن ',
+            category: 'liquids',
+            amount: 'كيلو',
+            checked: false,
+            createdAt: '2026-11-01T00:00:00.000Z',
+            reason: ' لمقلوبة اليوم ',
+          },
+        ],
         settings: { whatsappNumber: '', reminderEnabled: false, reminderHour: 18, reminderMinute: 0 },
         cookLog: [
           { date: '2026-11-07', recipeId: 'old', recipeName: 'مقلوبة خضار' },
@@ -99,6 +109,18 @@ describe('local repository', () => {
     expect(loaded.settings.planDays).toEqual([1, 3, 6]);
     expect(loaded.settings.planPeople).toBe(4);
     expect(loaded.settings.planDouble).toBe(false);
+    expect(loaded.settings.reminderWeekday).toBe(4);
+    expect(loaded.shopping).toEqual([
+      {
+        id: 'milk',
+        name: 'لبن',
+        category: 'liquids',
+        amount: 'كيلو',
+        checked: false,
+        createdAt: '2026-11-01T00:00:00.000Z',
+        reason: 'لمقلوبة اليوم',
+      },
+    ]);
     expect(loaded.plan).toEqual([
       { date: '2026-11-08', recipeId: 'old', manual: true },
       { date: '2026-11-10', recipeId: 'old', manual: false },
@@ -137,13 +159,23 @@ describe('local repository', () => {
     const added = await repo.addPantryItem({ name: 'بندورة', category: 'vegetables', amount: '1 كيلو' });
     const id = added.pantry[0]?.id ?? '';
     stamp = '2026-11-10T00:00:00.000Z';
-    const updated = await repo.updatePantryItem(id, { amount: '2 كيلو', category: 'staples' });
+    const updated = await repo.updatePantryItem(id, { name: 'طماطم بلدية', amount: '2 كيلو', category: 'staples' });
     expect(updated.pantry[0]).toMatchObject({
       id,
-      name: 'بندورة',
+      name: 'طماطم بلدية',
       amount: '2 كيلو',
       category: 'staples',
       addedAt: '2026-11-01T00:00:00.000Z',
+    });
+    const listed = await repo.addShopping([{ name: 'حليب', category: 'liquids', amount: 'كيلو', reason: 'أضفتيه إنتِ' }]);
+    const shopId = listed.data.shopping[0]?.id ?? '';
+    const renamed = await repo.updateShoppingItem(shopId, { name: 'حليب طازج', amount: '2 كيلو' });
+    expect(renamed.shopping[0]).toMatchObject({
+      id: shopId,
+      name: 'حليب طازج',
+      amount: '2 كيلو',
+      reason: 'أضفتيه إنتِ',
+      checked: false,
     });
     const cleared = await repo.updatePantryItem(id, { amount: '  ' });
     expect(cleared.pantry[0]?.amount).toBeUndefined();

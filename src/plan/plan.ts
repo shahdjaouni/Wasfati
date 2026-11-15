@@ -1,8 +1,9 @@
 import { linkRecipeToPantry } from '../core/match';
+import { mealReason, type ShoppingLine } from '../core/shopping';
 import { rankRecipes } from '../core/suggest';
 import { canonicalName } from '../core/text';
 import { MONTHS, SHORT_DAYS, recipeMatchesFilter, weekStartingSaturday, type HomeFilter } from '../home/today';
-import type { Ingredient, PantryItem, PlanSlot, Recipe } from '../types';
+import type { PantryItem, PlanSlot, Recipe } from '../types';
 
 /**
  * Days chosen when the cook picks a frequency chip, or when a saved goal
@@ -221,10 +222,11 @@ export function missingPlanIngredients(options: {
   recipes: readonly Recipe[];
   pantry: readonly PantryItem[];
   cookedDates: readonly string[];
-}): Ingredient[] {
+  today?: Date;
+}): ShoppingLine[] {
   const cooked = new Set(options.cookedDates);
   const seen = new Set<string>();
-  const missing: Ingredient[] = [];
+  const missing: ShoppingLine[] = [];
   for (const slot of options.slots) {
     if (cooked.has(slot.date)) continue;
     const recipe = options.recipes.find((item) => item.id === slot.recipeId);
@@ -233,7 +235,12 @@ export function missingPlanIngredients(options: {
       const key = canonicalName(ingredient.name);
       if (!key || seen.has(key)) continue;
       seen.add(key);
-      missing.push({ name: ingredient.name, category: ingredient.category, amount: ingredient.amount });
+      missing.push({
+        name: ingredient.name,
+        category: ingredient.category,
+        amount: ingredient.amount,
+        reason: mealReason(recipe.name, slot.date, options.today),
+      });
     }
   }
   return missing;

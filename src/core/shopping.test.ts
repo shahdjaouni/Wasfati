@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildWhatsAppUrl, normalizePhone } from './phone';
-import { buildShoppingMessage, mergeIntoShopping } from './shopping';
-import { reminderRequest } from './reminder';
+import { MANUAL_REASON, buildShoppingMessage, mealReason, mergeIntoShopping, remainingLabel } from './shopping';
+import { expoWeekday, reminderPhrase, reminderRequest } from './reminder';
 import type { ShoppingItem } from '../types';
 
 describe('shopping list', () => {
@@ -38,10 +38,8 @@ describe('shopping list', () => {
       { id: '2', name: 'خبز', category: 'staples', checked: true, createdAt: 't' },
     ];
     const message = buildShoppingMessage(items);
-    expect(message).toContain('السلام عليكم');
-    expect(message).toContain('1. باذنجان (خضار) — حبة');
+    expect(message).toBe('مرحبا، بدي لو سمحت:\n• باذنجان — حبة\nشكراً!');
     expect(message).not.toContain('خبز');
-    expect(message).toContain('عدد الأصناف: 1 صنف');
 
     expect(buildWhatsAppUrl('+966 55 111 2233', message!)).toBe(
       `https://wa.me/966551112233?text=${encodeURIComponent(message!)}`,
@@ -64,6 +62,7 @@ describe('shopping list', () => {
         planDays: [1, 3, 6],
         planPeople: 4,
         planDouble: false,
+        reminderWeekday: 4,
       }),
     ).toBeNull();
 
@@ -79,12 +78,25 @@ describe('shopping list', () => {
         planDays: [1, 3, 6],
         planPeople: 4,
         planDouble: false,
+        reminderWeekday: 9,
       }),
     ).toMatchObject({
       hour: 23,
       minute: 0,
+      weekday: 4,
       title: 'سُفرة',
       body: 'راجع قائمة المشتريات وأرسلها إلى السوبرماركت',
     });
+    expect(expoWeekday(4)).toBe(5);
+    expect(reminderPhrase(4, 18, 0)).toBe('ذكّريني الخميس 6:00 م أراجع وأبعت');
+  });
+
+  it('names the meal that needs an item, and counts what is still open', () => {
+    const today = new Date(2026, 10, 15);
+    expect(mealReason('مقلوبة', '2026-11-15', today)).toBe('لمقلوبة اليوم');
+    expect(mealReason('كبسة', '2026-11-19', today)).toBe('لكبسة الخميس الجاي');
+    expect(remainingLabel(5)).toBe('5 أصناف باقية · لخطة هالأسبوع');
+    expect(remainingLabel(1)).toBe('صنف واحد باقي · لخطة هالأسبوع');
+    expect(MANUAL_REASON).toBe('أضفتيه إنتِ');
   });
 });

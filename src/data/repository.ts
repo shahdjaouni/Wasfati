@@ -12,7 +12,7 @@ import type {
 } from '../types';
 import { createId } from '../types';
 import { createSeedData } from '../core/seed';
-import { mergeIntoShopping } from '../core/shopping';
+import { mergeIntoShopping, type ShoppingLine } from '../core/shopping';
 import { cleanText, coerceCategory } from '../core/text';
 import { dayKey } from '../home/today';
 import { migrateApp, optionalCount } from './migrate';
@@ -131,7 +131,24 @@ export class Repository {
     }));
   }
 
-  async addShopping(incoming: Ingredient[]): Promise<{ data: AppData; added: number }> {
+  async updateShoppingItem(
+    id: string,
+    patch: { name?: string; amount?: string; category?: IngredientCategory; reason?: string },
+  ): Promise<AppData> {
+    return this.update((data) => ({
+      ...data,
+      shopping: data.shopping.map((item) => {
+        if (item.id !== id) return item;
+        const name = patch.name === undefined ? item.name : cleanText(patch.name) || item.name;
+        const amount = patch.amount === undefined ? item.amount : cleanText(patch.amount) || undefined;
+        const category = patch.category === undefined ? item.category : coerceCategory(patch.category);
+        const reason = patch.reason === undefined ? item.reason : cleanText(patch.reason) || undefined;
+        return { ...item, name, amount, category, reason };
+      }),
+    }));
+  }
+
+  async addShopping(incoming: ShoppingLine[]): Promise<{ data: AppData; added: number }> {
     let added = 0;
     const data = await this.update((current) => {
       const merged = mergeIntoShopping(current.shopping, incoming, this.now(), this.ids);

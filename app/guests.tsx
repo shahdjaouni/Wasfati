@@ -131,7 +131,7 @@ export default function GuestsScreen() {
   }
 
   async function addToShopping() {
-    const added = await addShopping(missing);
+    const added = await addShopping(missing.map((item) => ({ ...item, reason: 'للعزومة' })));
     setNotice(added > 0 ? `أُضيف ${added} إلى المشتريات` : 'موجود في المشتريات');
   }
 

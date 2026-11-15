@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import type { Settings } from '../types';
-import { reminderRequest } from '../core/reminder';
+import { expoWeekday, reminderRequest } from '../core/reminder';
 
 export async function syncShoppingReminder(settings: Settings): Promise<{ ok: boolean; reason?: string }> {
   const request = reminderRequest(settings);
@@ -49,7 +49,8 @@ export async function syncShoppingReminder(settings: Settings): Promise<{ ok: bo
       data: { kind: 'shopping-reminder' },
     },
     trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DAILY,
+      type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
+      weekday: expoWeekday(request.weekday),
       hour: request.hour,
       minute: request.minute,
     },

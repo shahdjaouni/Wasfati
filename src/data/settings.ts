@@ -1,10 +1,11 @@
 import { defaultSettings, type Settings } from '../types';
-import { clampClock } from '../core/reminder';
+import { clampClock, clampWeekday } from '../core/reminder';
 import { presetDays } from '../plan/plan';
 
 export function sanitizeSettings(settings: Partial<Settings> | undefined): Settings {
   const source = settings ?? {};
   const clock = clampClock(Number(source.reminderHour), Number(source.reminderMinute));
+  const reminderWeekday = clampWeekday(Number(source.reminderWeekday));
   const base = typeof source.aiBaseUrl === 'string' && source.aiBaseUrl.trim()
     ? source.aiBaseUrl.trim()
     : defaultSettings().aiBaseUrl;
@@ -23,6 +24,7 @@ export function sanitizeSettings(settings: Partial<Settings> | undefined): Setti
     reminderEnabled: Boolean(source.reminderEnabled),
     reminderHour: clock.hour,
     reminderMinute: clock.minute,
+    reminderWeekday,
     aiBaseUrl: base,
     aiModel: model,
     weeklyGoal,

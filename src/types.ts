@@ -59,6 +59,8 @@ export interface ShoppingItem {
   amount?: string;
   checked: boolean;
   createdAt: string;
+  /** Why the item is on the list, such as لمقلوبة اليوم or أضفتيه إنتِ. Missing on older saves. */
+  reason?: string;
 }
 
 export interface Settings {
@@ -66,6 +68,8 @@ export interface Settings {
   reminderEnabled: boolean;
   reminderHour: number;
   reminderMinute: number;
+  /** JavaScript weekday, 0 Sunday through 6 Saturday. Missing on older saves means Thursday. */
+  reminderWeekday: number;
   aiBaseUrl: string;
   aiModel: string;
   /**
@@ -160,6 +164,7 @@ export function defaultSettings(): Settings {
     reminderEnabled: false,
     reminderHour: 18,
     reminderMinute: 0,
+    reminderWeekday: 4,
     aiBaseUrl: 'https://api.openai.com/v1',
     aiModel: 'gpt-4o-mini',
     weeklyGoal: 3,

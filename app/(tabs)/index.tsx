@@ -106,7 +106,8 @@ export default function TodayScreen() {
   const soon = useMemo(() => findUseSoon(pantry, recipes, today), [pantry, recipes, today]);
 
   async function addItems(items: Ingredient[]) {
-    const added = await addShopping(items);
+    const reason = recipe ? `ل${recipe.name} اليوم` : 'أضفتيه إنتِ';
+    const added = await addShopping(items.map((item) => ({ ...item, reason })));
     setNotice(added > 0 ? `أُضيف ${added} إلى المشتريات` : 'موجود في المشتريات');
   }
 

@@ -41,8 +41,9 @@ export default function PlanScreen() {
         recipes,
         pantry,
         cookedDates: cookLog.map((entry) => entry.date),
+        today,
       }),
-    [slots, recipes, pantry, cookLog],
+    [slots, recipes, pantry, cookLog, today],
   );
   const pickingRecipe = recipes.find((recipe) => recipe.id === slots.find((slot) => slot.date === picking)?.recipeId);
 
