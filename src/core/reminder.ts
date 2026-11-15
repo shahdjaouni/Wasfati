@@ -18,7 +18,7 @@ export function reminderRequest(settings: Settings): DailyReminder | null {
   const clock = clampClock(settings.reminderHour, settings.reminderMinute);
   return {
     ...clock,
-    title: 'طبختي',
+    title: 'سُفرة',
     body: 'راجع قائمة المشتريات وأرسلها إلى السوبرماركت',
   };
 }

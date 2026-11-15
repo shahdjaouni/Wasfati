@@ -21,6 +21,10 @@ interface AppState {
   saveRecipe: (input: RecipeInput, id?: string) => Promise<void>;
   deleteRecipe: (id: string) => Promise<void>;
   addPantryItem: (item: Omit<PantryItem, 'id'>) => Promise<void>;
+  updatePantryItem: (
+    id: string,
+    patch: { name?: string; amount?: string; category?: PantryItem['category'] },
+  ) => Promise<void>;
   deletePantryItem: (id: string) => Promise<void>;
   addShopping: (items: Ingredient[]) => Promise<number>;
   toggleShopping: (id: string) => Promise<void>;
@@ -90,6 +94,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       async addPantryItem(item) {
         setData(await repoRef.current.addPantryItem(item));
+      },
+      async updatePantryItem(id, patch) {
+        setData(await repoRef.current.updatePantryItem(id, patch));
       },
       async deletePantryItem(id) {
         setData(await repoRef.current.deletePantryItem(id));

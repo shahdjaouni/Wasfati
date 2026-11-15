@@ -129,6 +129,26 @@ describe('local repository', () => {
     const reloaded = await repo.load();
     expect(reloaded.shopping).toHaveLength(1);
   });
+
+  it('edits a pantry item without resetting the day it was added', async () => {
+    let stamp = '2026-11-01T00:00:00.000Z';
+    const repo = new Repository(new MemoryStorage(), sequentialIds(), () => stamp);
+    await repo.clearContent();
+    const added = await repo.addPantryItem({ name: 'بندورة', category: 'vegetables', amount: '1 كيلو' });
+    const id = added.pantry[0]?.id ?? '';
+    stamp = '2026-11-10T00:00:00.000Z';
+    const updated = await repo.updatePantryItem(id, { amount: '2 كيلو', category: 'staples' });
+    expect(updated.pantry[0]).toMatchObject({
+      id,
+      name: 'بندورة',
+      amount: '2 كيلو',
+      category: 'staples',
+      addedAt: '2026-11-01T00:00:00.000Z',
+    });
+    const cleared = await repo.updatePantryItem(id, { amount: '  ' });
+    expect(cleared.pantry[0]?.amount).toBeUndefined();
+    expect(cleared.pantry[0]?.addedAt).toBe('2026-11-01T00:00:00.000Z');
+  });
 });
 
 function sequentialIds(): () => string {

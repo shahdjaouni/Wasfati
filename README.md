@@ -1,4 +1,4 @@
-# طبختي
+# سُفرة
 
 مساعد طبخ عربي للجوال. تحفظ وصفاتك، ترتب ثلاجتك، ويقترح عليك طبخة اليوم حسب الموجود. الناقص ينتقل إلى قائمة المشتريات، ومنها تُفتح رسالة واتساب جاهزة لسوبرماركتك.
 
@@ -32,9 +32,9 @@ npm run typecheck
 
 ## نسخة المعاينة (بدون خادم تطوير)
 
-ملف التثبيت: [`release/tabkha-preview.apk`](release/tabkha-preview.apk) (32,999,819 بايت، معالج arm64 فقط، الإصدار 1.1.5، versionCode 7).
+ملف التثبيت: [`release/tabkha-preview.apk`](release/tabkha-preview.apk) (33,131,011 بايت، معالج arm64 فقط، الإصدار 1.1.6، versionCode 8).
 
-هذه نسخة جاهزة. جافاسكربت مضمّن داخل الملف، فالتطبيق يفتح مثل أي تطبيق مثبّت ولا يطلب عنوان Metro أو نفقاً. وصفاتي شبكة من البطاقات مع بحث وفلاتر، وتعديل الوصفة يحفظ الصورة والمكونات والخطوات. الخطة تعبّي الأيام الفاضية من وصفاتك، و«اقترحي غيرها» تغيّر الاقتراح وتترك اليوم اللي اخترتيه. انقل الملف إلى هاتف أندرويد (64-bit) وافتحه. التثبيت فوق 1.1.4 يحدّث التطبيق ويُبقي الوصفات والثلاجة. إذا طلب النظام إذناً، اسمح بالتثبيت من هذا المصدر.
+هذه نسخة جاهزة. جافاسكربت مضمّن داخل الملف، فالتطبيق يفتح مثل أي تطبيق مثبّت ولا يطلب عنوان Metro أو نفقاً. الاسم على الهاتف سُفرة. ثلاجتي فيها إضافة سريعة، أقسام، وتنبيه للصنف اللي صار له أيام. وصفاتي شبكة من البطاقات مع بحث وفلاتر، والخطة تعبّي الأيام الفاضية. انقل الملف إلى هاتف أندرويد (64-bit) وافتحه. التثبيت فوق 1.1.5 يحدّث التطبيق ويُبقي الوصفات والثلاجة. إذا طلب النظام إذناً، اسمح بالتثبيت من هذا المصدر.
 
 تُوقَّع بمفتاح تصحيح أندرويد نفسه حتى يقدر التحديث يمر، وليست نسخة متجر. الحزمة `com.tabkha.app`.
 
@@ -54,7 +54,7 @@ npx expo start --dev-client
 
 أو `npm start`.
 
-3. الهاتف والحاسوب على **نفس الواي فاي**: افتح تطبيق طبختي. من شاشة التطوير امسح رمز QR الظاهر في الطرفية، أو اختر الخادم الذي يظهر على الشبكة. اترك أمر الطرفية يعمل.
+3. الهاتف والحاسوب على **نفس الواي فاي**: افتح تطبيق سُفرة. من شاشة التطوير امسح رمز QR الظاهر في الطرفية، أو اختر الخادم الذي يظهر على الشبكة. اترك أمر الطرفية يعمل.
 4. الهاتف على بيانات الجوال، أو على شبكة لا تصل إلى الحاسوب: شغّل نفقاً عبر الإنترنت:
 
 ```bash
@@ -69,9 +69,9 @@ npx expo start --dev-client --tunnel
 
 ## Standalone preview APK
 
-The installable file is [`release/tabkha-preview.apk`](release/tabkha-preview.apk) (32,999,819 bytes, arm64-v8a only, version 1.1.5, versionCode 7). JavaScript and the Arabic fonts are bundled inside the APK, so طبختي opens like a normal installed app. No Metro server and no tunnel URL. وصفاتي is a two-column grid with search and filters, and the recipe editor saves a photo, ingredients, and steps. The plan fills empty days from saved recipes. اقترحي غيرها replaces only the suggested days and leaves a day the cook chose. RTL from 1.1.1 is unchanged.
+The installable file is [`release/tabkha-preview.apk`](release/tabkha-preview.apk) (33,131,011 bytes, arm64-v8a only, version 1.1.6, versionCode 8). JavaScript and the Arabic fonts are bundled inside the APK, so سُفرة opens like a normal installed app. No Metro server and no tunnel URL. The phone label is سُفرة. ثلاجتي adds an item from one line, groups the shelves, and marks food that has been waiting. وصفاتي stays a grid, and the plan still fills empty days. RTL from 1.1.1 is unchanged.
 
-Copy it to a 64-bit Android phone and open it. Installing over the 1.1.4 preview keeps local recipes and pantry data. Allow installation from that source if Android asks. It is signed with the same Android debug key so the update can replace the previous preview; it is not a Play Store build. Package name: `com.tabkha.app`.
+Copy it to a 64-bit Android phone and open it. Installing over the 1.1.5 preview keeps local recipes and pantry data. Allow installation from that source if Android asks. It is signed with the same Android debug key so the update can replace the previous preview; it is not a Play Store build. Package name: `com.tabkha.app`.
 
 Built locally with `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` after `npx expo prebuild --platform android` (the same shape as the `preview` profile in `eas.json`: an internal APK, not a dev client).
 
@@ -87,7 +87,7 @@ npm install
 npx expo start --dev-client
 ```
 
-3. Same Wi-Fi: open طبختي, then scan the terminal QR code from the dev-client screen, or pick the server discovered on the LAN. Leave the terminal running.
+3. Same Wi-Fi: open سُفرة, then scan the terminal QR code from the dev-client screen, or pick the server discovered on the LAN. Leave the terminal running.
 4. Phone on cellular data, or on a network that cannot reach the computer:
 
 ```bash

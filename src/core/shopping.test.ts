@@ -83,7 +83,7 @@ describe('shopping list', () => {
     ).toMatchObject({
       hour: 23,
       minute: 0,
-      title: 'طبختي',
+      title: 'سُفرة',
       body: 'راجع قائمة المشتريات وأرسلها إلى السوبرماركت',
     });
   });

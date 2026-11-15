@@ -1,5 +1,15 @@
 import { migrateGuestPlan } from '../guests/guests';
-import type { AppData, DishKind, GuestPlan, Ingredient, PantryItem, PlanSlot, Recipe, Settings } from '../types';
+import type {
+  AppData,
+  DishKind,
+  GuestPlan,
+  Ingredient,
+  IngredientCategory,
+  PantryItem,
+  PlanSlot,
+  Recipe,
+  Settings,
+} from '../types';
 import { createId } from '../types';
 import { createSeedData } from '../core/seed';
 import { mergeIntoShopping } from '../core/shopping';
@@ -101,6 +111,23 @@ export class Repository {
     return this.update((data) => ({
       ...data,
       pantry: data.pantry.filter((item) => item.id !== id),
+    }));
+  }
+
+  /** Quantity and shelf edits keep the original date, so a use-soon note does not reset. */
+  async updatePantryItem(
+    id: string,
+    patch: { name?: string; amount?: string; category?: IngredientCategory },
+  ): Promise<AppData> {
+    return this.update((data) => ({
+      ...data,
+      pantry: data.pantry.map((item) => {
+        if (item.id !== id) return item;
+        const name = patch.name === undefined ? item.name : cleanText(patch.name) || item.name;
+        const amount = patch.amount === undefined ? item.amount : cleanText(patch.amount) || undefined;
+        const category = patch.category === undefined ? item.category : coerceCategory(patch.category);
+        return { ...item, name, amount, category };
+      }),
     }));
   }
 

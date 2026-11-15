@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "طبختي",
+    "name": "سُفرة",
     "slug": "tabkha",
-    "version": "1.1.5",
+    "version": "1.1.6",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "tabkha",
@@ -13,7 +13,7 @@
       "bundleIdentifier": "com.tabkha.app"
     },
     "android": {
-      "versionCode": 7,
+      "versionCode": 8,
       "package": "com.tabkha.app",
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
@@ -49,8 +49,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "طبختي تحتاج الوصول للصور لإرفاق صورة الطبق.",
-          "cameraPermission": "طبختي تحتاج الكاميرا لتصوير الطبق."
+          "photosPermission": "سُفرة تحتاج الوصول للصور لإرفاق صورة الطبق.",
+          "cameraPermission": "سُفرة تحتاج الكاميرا لتصوير الطبق."
         }
       ]
     ],

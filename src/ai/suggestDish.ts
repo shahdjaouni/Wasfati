@@ -4,7 +4,7 @@ import { localSuggestion } from '../core/suggest';
 import { completeChatFlexible } from './client';
 import { parseAiSuggestion } from './parse';
 
-const SYSTEM_PROMPT = `أنت مساعد طبخ هادئ داخل تطبيق طبختي. اختر طبخة واحدة تناسب ما هو متوفر.
+const SYSTEM_PROMPT = `أنت مساعد طبخ هادئ داخل تطبيق سُفرة. اختر طبخة واحدة تناسب ما هو متوفر.
 أجب بـ JSON فقط:
 {"recipeId":"معرّف من الوصفات المحفوظة أو null","name":"اسم الطبخة إذا كانت جديدة","ingredients":[{"name":"","category":"vegetables|staples|spices|liquids","amount":""}],"steps":[""],"note":"جملة قصيرة"}
 القواعد:

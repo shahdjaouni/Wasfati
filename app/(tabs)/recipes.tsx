@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, TextInput, View, type ViewStyle } from 'react-native';
 import { PlateMark } from '../../src/recipes/PlateMark';
 import {
@@ -21,10 +21,19 @@ const badgeSide: ViewStyle = Platform.OS === 'web' ? { right: 8 } : { start: 8 }
 
 export default function RecipesScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ filter?: string | string[]; readyAt?: string | string[] }>();
   const { recipes, pantry } = useApp();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<RecipeListFilter>('all');
   const [notice, setNotice] = useState<string | null>(null);
+  const requested = Array.isArray(params.filter) ? params.filter[0] : params.filter;
+  const readyAt = Array.isArray(params.readyAt) ? params.readyAt[0] : params.readyAt;
+
+  useEffect(() => {
+    if (requested !== 'ready') return;
+    setFilter('ready');
+    router.setParams({ filter: '', readyAt: '' });
+  }, [requested, readyAt, router]);
 
   const shown = useMemo(
     () =>
