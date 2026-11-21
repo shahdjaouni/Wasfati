@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Image,
@@ -13,7 +13,9 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CookSheet } from '../../src/components/CookSheet';
 import { AppText, Notice } from '../../src/components/ui';
+import { settleQuantity, type CookCommit } from '../../src/fridge/pieces';
 import { formatArabicDate, weekStartingSaturday } from '../../src/home/today';
 import { peopleLabel, togglePlanDay } from '../../src/plan/plan';
 import { PlateMark } from '../../src/recipes/PlateMark';
@@ -49,8 +51,9 @@ interface DraftStep {
 }
 
 export default function RecipeScreen() {
-  const params = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id: string; cook?: string }>();
   const recipeId = Array.isArray(params.id) ? params.id[0] : params.id;
+  const startCook = (Array.isArray(params.cook) ? params.cook[0] : params.cook) === '1';
   const { ready, recipes } = useApp();
   const existing = recipes.find((recipe) => recipe.id === recipeId);
 
@@ -63,7 +66,7 @@ export default function RecipeScreen() {
   }
 
   if (recipeId !== 'new' && !existing) return <MissingRecipe />;
-  return <RecipeForm existing={existing} />;
+  return <RecipeForm existing={existing} startCook={startCook} />;
 }
 
 function MissingRecipe() {
@@ -79,10 +82,10 @@ function MissingRecipe() {
   );
 }
 
-function RecipeForm({ existing }: { existing?: Recipe }) {
+function RecipeForm({ existing, startCook }: { existing?: Recipe; startCook?: boolean }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { saveRecipe, deleteRecipe, assignPlan, settings, updateSettings } = useApp();
+  const { saveRecipe, deleteRecipe, assignPlan, settings, updateSettings, pantry, cookRecipe } = useApp();
   const id = useRef(existing?.id ?? createId()).current;
   const [name, setName] = useState(existing?.name ?? '');
   const [minutes, setMinutes] = useState(existing?.minutes ? String(existing.minutes) : '');
@@ -97,13 +100,57 @@ function RecipeForm({ existing }: { existing?: Recipe }) {
   const [steps, setSteps] = useState<DraftStep[]>(existing?.steps.map((text) => ({ key: createId(), text })) ?? []);
   const [notice, setNotice] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
+  const [cooking, setCooking] = useState(Boolean(startCook && existing));
+  const [stepIndex, setStepIndex] = useState(0);
+  const [cookSheet, setCookSheet] = useState(false);
   const [editingServings, setEditingServings] = useState(false);
   const week = weekStartingSaturday(new Date());
   const plate = plateColors(id);
   const namedCount = ingredients.filter((row) => row.name.trim()).length;
+  const liveRecipe = useMemo(() => {
+    if (!existing) return undefined;
+    const cleaned: Ingredient[] = [];
+    for (const ingredient of ingredients) {
+      const ingredientName = ingredient.name.trim();
+      if (!ingredientName) continue;
+      const settled = settleQuantity(ingredientName, ingredient.amount, { category: ingredient.category });
+      cleaned.push({ name: ingredientName, category: ingredient.category, amount: settled.amount });
+    }
+    const parsedServings = optionalNumber(servings);
+    return {
+      ...existing,
+      name: name.trim() || existing.name,
+      servings: parsedServings ?? existing.servings,
+      ingredients: cleaned.length > 0 ? cleaned : existing.ingredients,
+    };
+  }, [existing, ingredients, name, servings]);
 
   function updateIngredient(key: string, patch: Partial<DraftIngredient>) {
     setIngredients((rows) => rows.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+  }
+
+  function settleRow(key: string) {
+    setIngredients((rows) =>
+      rows.map((row) => {
+        if (row.key !== key || !row.name.trim()) return row;
+        const settled = settleQuantity(row.name, row.amount, { category: row.category });
+        if (!settled.amount || settled.amount === row.amount) return row;
+        return { ...row, amount: settled.amount };
+      }),
+    );
+  }
+
+  async function confirmCooked(result: CookCommit) {
+    if (!existing) return;
+    const added = await cookRecipe({
+      recipeId: existing.id,
+      recipeName: existing.name,
+      writes: result.writes,
+      shopping: result.shopping,
+    });
+    setCookSheet(false);
+    setCooking(false);
+    setNotice(added > 0 ? 'خصمنا المكونات وأضفنا الناقص للمشتريات' : 'خصمنا المكونات وسجّلنا الطبخة');
   }
 
   function validated() {
@@ -230,10 +277,68 @@ function RecipeForm({ existing }: { existing?: Recipe }) {
     setKind(DISH_KINDS[(index + 1) % DISH_KINDS.length]);
   }
 
+  if (cooking && existing) {
+    const cookSteps = steps.map((item) => item.text.trim()).filter(Boolean);
+    const shownSteps = cookSteps.length > 0 ? cookSteps : existing.steps;
+    const last = shownSteps.length === 0 || stepIndex >= shownSteps.length - 1;
+    const step = shownSteps[stepIndex] ?? '';
+    return (
+      <View style={[styles.screen, rtl, styles.cook, { paddingTop: insets.top + 12, paddingBottom: Math.max(insets.bottom, 16) }]}>
+        <Pressable accessibilityRole="button" onPress={() => setCooking(false)} style={styles.back}>
+          <Feather name="chevron-right" size={20} color={colors.text} />
+          <AppText style={styles.backLabel}>الوصفة</AppText>
+        </Pressable>
+        <AppText style={styles.cookName}>{existing.name}</AppText>
+        {shownSteps.length > 0 ? (
+          <AppText style={styles.cookCount}>
+            الخطوة {stepIndex + 1} من {shownSteps.length}
+          </AppText>
+        ) : (
+          <AppText style={styles.cookCount}>ما في خطوات محفوظة. تقدري تسجّلي الطبخة الآن.</AppText>
+        )}
+        {step ? <AppText style={styles.cookStep}>{step}</AppText> : null}
+        <View style={styles.cookActions}>
+          {shownSteps.length > 1 ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={stepIndex === 0}
+              onPress={() => setStepIndex((index) => Math.max(0, index - 1))}
+              style={[styles.secondaryGrow, stepIndex === 0 && styles.cookDisabled]}
+            >
+              <AppText style={styles.secondaryText}>السابقة</AppText>
+            </Pressable>
+          ) : null}
+          {last ? (
+            <Pressable accessibilityRole="button" onPress={() => setCookSheet(true)} style={styles.primary}>
+              <AppText style={styles.primaryText}>طبختها</AppText>
+            </Pressable>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setStepIndex((index) => Math.min(shownSteps.length - 1, index + 1))}
+              style={styles.primary}
+            >
+              <AppText style={styles.primaryText}>التالية</AppText>
+            </Pressable>
+          )}
+        </View>
+        {liveRecipe ? (
+        <CookSheet
+          recipe={liveRecipe}
+          pantry={pantry}
+          visible={cookSheet}
+          onClose={() => setCookSheet(false)}
+          onConfirm={(result) => void confirmCooked(result)}
+        />
+        ) : null}
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.screen, rtl]}>
       <ScrollView
-        contentContainerStyle={[styles.page, { paddingTop: insets.top + 8, paddingBottom: 120 }]}
+        contentContainerStyle={[styles.page, { paddingTop: insets.top + 8, paddingBottom: existing ? 188 : 120 }]}
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
@@ -364,11 +469,13 @@ function RecipeForm({ existing }: { existing?: Recipe }) {
                   placeholder="المكوّن"
                   placeholderTextColor={colors.faint}
                   accessibilityLabel="المكوّن"
+                  onBlur={() => settleRow(ingredient.key)}
                   style={[styles.ingredientInput, styles.ingredientName]}
                 />
                 <TextInput
                   value={ingredient.amount}
                   onChangeText={(value) => updateIngredient(ingredient.key, { amount: value })}
+                  onBlur={() => settleRow(ingredient.key)}
                   placeholder="الكمية"
                   placeholderTextColor={colors.faint}
                   accessibilityLabel="الكمية"
@@ -402,7 +509,9 @@ function RecipeForm({ existing }: { existing?: Recipe }) {
             <AppText style={styles.addRowText}>مكوّن جديد</AppText>
           </Pressable>
         </View>
-        <AppText style={styles.hint}>اضغطي على التصنيف لتغييره: خضار، مونة، بهارات، سوائل.</AppText>
+        <AppText style={styles.hint}>
+          اكتبي بالكيلو إذا حابة، وبنحولها لحبات. الكميات لعدد الأشخاص فوق. اضغطي التصنيف لتغييره: خضار، مونة، بهارات، سوائل.
+        </AppText>
 
         <AppText style={[styles.sectionTitle, styles.stepsTitle]}>الطريقة</AppText>
         <View style={styles.steps}>
@@ -445,12 +554,24 @@ function RecipeForm({ existing }: { existing?: Recipe }) {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <Pressable accessibilityRole="button" onPress={() => void save()} style={styles.primary}>
-          <AppText style={styles.primaryText}>حفظ الوصفة</AppText>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => setPicking(true)} style={styles.secondary}>
-          <AppText style={styles.secondaryText}>أضيفيها للخطة</AppText>
-        </Pressable>
+        {existing ? (
+          <View style={styles.footerRow}>
+            <Pressable accessibilityRole="button" onPress={() => setCooking(true)} style={styles.secondaryGrow}>
+              <AppText style={styles.secondaryText}>يلا نطبخ</AppText>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setCookSheet(true)} style={styles.primary}>
+              <AppText style={styles.primaryText}>طبختها</AppText>
+            </Pressable>
+          </View>
+        ) : null}
+        <View style={styles.footerRow}>
+          <Pressable accessibilityRole="button" onPress={() => void save()} style={styles.primary}>
+            <AppText style={styles.primaryText}>حفظ الوصفة</AppText>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => setPicking(true)} style={styles.secondaryGrow}>
+            <AppText style={styles.secondaryText}>أضيفيها للخطة</AppText>
+          </Pressable>
+        </View>
       </View>
 
       <Modal visible={picking} transparent animationType="fade" onRequestClose={() => setPicking(false)}>
@@ -465,6 +586,16 @@ function RecipeForm({ existing }: { existing?: Recipe }) {
           </Pressable>
         </Pressable>
       </Modal>
+
+      {liveRecipe ? (
+        <CookSheet
+          recipe={liveRecipe}
+          pantry={pantry}
+          visible={cookSheet && !cooking}
+          onClose={() => setCookSheet(false)}
+          onConfirm={(result) => void confirmCooked(result)}
+        />
+      ) : null}
     </View>
   );
 }
@@ -883,9 +1014,41 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderTopWidth: 1,
     borderTopColor: colors.border,
+    gap: 8,
+  },
+  footerRow: {
     flexDirection: 'row',
     gap: 8,
     ...rtl,
+  },
+  cook: {
+    paddingHorizontal: 20,
+    gap: 12,
+  },
+  cookName: {
+    fontFamily: fonts.heading,
+    fontSize: 28,
+    lineHeight: 40,
+  },
+  cookCount: {
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    lineHeight: 22,
+    color: colors.muted,
+  },
+  cookStep: {
+    fontFamily: fonts.regular,
+    fontSize: 20,
+    lineHeight: 34,
+  },
+  cookActions: {
+    marginTop: 'auto',
+    flexDirection: 'row',
+    gap: 8,
+    ...rtl,
+  },
+  cookDisabled: {
+    opacity: 0.4,
   },
   primary: {
     flex: 1,
@@ -902,6 +1065,17 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
   secondary: {
+    height: 52,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#CBD5C5',
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryGrow: {
+    flex: 1,
     height: 52,
     paddingHorizontal: 16,
     borderRadius: 16,

@@ -1,6 +1,7 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ShoppingLine } from '../core/shopping';
-import type { AppData, GuestPlan, PantryItem, PlanSlot, Settings } from '../types';
+import type { CookCommit, PantryWrite } from '../fridge/pieces';
+import type { AppData, GuestPlan, PantryItem, PantryPatch, PlanSlot, Settings } from '../types';
 import { defaultGuestPlan } from '../guests/guests';
 import { defaultSettings } from '../types';
 import { deviceStorage } from '../data/asyncStorage';
@@ -22,10 +23,7 @@ interface AppState {
   saveRecipe: (input: RecipeInput, id?: string) => Promise<void>;
   deleteRecipe: (id: string) => Promise<void>;
   addPantryItem: (item: Omit<PantryItem, 'id'>) => Promise<void>;
-  updatePantryItem: (
-    id: string,
-    patch: { name?: string; amount?: string; category?: PantryItem['category'] },
-  ) => Promise<void>;
+  updatePantryItem: (id: string, patch: PantryPatch) => Promise<void>;
   deletePantryItem: (id: string) => Promise<void>;
   addShopping: (items: ShoppingLine[]) => Promise<number>;
   updateShoppingItem: (
@@ -36,6 +34,12 @@ interface AppState {
   deleteShopping: (id: string) => Promise<void>;
   clearChecked: () => Promise<void>;
   markCooked: (recipeId: string, recipeName: string) => Promise<void>;
+  cookRecipe: (input: {
+    recipeId: string;
+    recipeName: string;
+    writes: PantryWrite[];
+    shopping: CookCommit['shopping'];
+  }) => Promise<number>;
   updateSettings: (settings: Settings) => Promise<void>;
   assignPlan: (date: string, recipeId: string, manual?: boolean) => Promise<void>;
   setWeekPlan: (dates: string[], slots: PlanSlot[]) => Promise<void>;
@@ -125,6 +129,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       async markCooked(recipeId, recipeName) {
         setData(await repoRef.current.markCooked(recipeId, recipeName));
+      },
+      async cookRecipe(input) {
+        const result = await repoRef.current.applyCooking({
+          ...input,
+          shopping: input.shopping.map((line) => ({ ...line, reason: `ل${input.recipeName}` })),
+        });
+        setData(result.data);
+        return result.added;
       },
       async updateSettings(settings) {
         setData(await repoRef.current.updateSettings(settings));

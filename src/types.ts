@@ -40,9 +40,25 @@ export interface PantryItem {
   id: string;
   name: string;
   category: IngredientCategory;
+  /** What the row shows. Piece items use a count such as «8 حبات». Rice, oil, and spices keep their own unit. */
   amount?: string;
+  /** Whole pieces on hand. Missing means this row is not counted in حبات. */
+  pieces?: number;
+  /**
+   * How many medium pieces are in one kilo, for this row only.
+   * Missing uses the built-in table. The count already on the shelf does not change when this changes.
+   */
+  piecesPerKilo?: number;
   /** ISO time the item was added. Missing on data saved before this field existed. */
   addedAt?: string;
+}
+
+export interface PantryPatch {
+  name?: string;
+  amount?: string;
+  category?: IngredientCategory;
+  /** null clears a custom rate and returns to the built-in table. */
+  piecesPerKilo?: number | null;
 }
 
 /** One cooked day. A second cook on the same date replaces the recipe and stays one check. */

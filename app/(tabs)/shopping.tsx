@@ -5,6 +5,8 @@ import { AppText, Notice, Screen } from '../../src/components/ui';
 import { buildWhatsAppUrl, normalizePhone } from '../../src/core/phone';
 import { reminderPhrase } from '../../src/core/reminder';
 import { categoryForName, parsePantryLine } from '../../src/fridge/pantry';
+import { settleQuantity } from '../../src/fridge/pieces';
+import { namesMatch } from '../../src/core/text';
 import {
   MANUAL_REASON,
   SHOPPING_CHIPS,
@@ -27,7 +29,7 @@ const REMINDER_DAYS: { day: number; label: string }[] = [
 ];
 
 export default function ShoppingScreen() {
-  const { shopping, settings, addShopping, updateShoppingItem, toggleShopping, deleteShopping, clearChecked, addPantryItem, updateSettings } =
+  const { shopping, pantry, settings, addShopping, updateShoppingItem, toggleShopping, deleteShopping, clearChecked, addPantryItem, updateSettings } =
     useApp();
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
@@ -65,16 +67,21 @@ export default function ShoppingScreen() {
       setNotice(draft.trim() ? 'اكتبي اسم الصنف' : null);
       return;
     }
+    const category = categoryForName(parsed.name, 'staples');
+    const match = pantry.find((item) => namesMatch(item.name, parsed.name));
+    const settled = settleQuantity(parsed.name, parsed.amount, { category, piecesPerKilo: match?.piecesPerKilo });
     const added = await addShopping([
       {
         name: parsed.name,
-        amount: parsed.amount,
-        category: categoryForName(parsed.name, 'staples'),
+        amount: settled.amount ?? parsed.amount,
+        category,
         reason: MANUAL_REASON,
       },
     ]);
     setDraft('');
-    setNotice(added > 0 ? null : 'الصنف موجود في القائمة');
+    const converted = settled.pieces != null && parsed.amount && !/حبة|حبات|حبت/.test(parsed.amount);
+    if (added === 0) setNotice('الصنف موجود في القائمة');
+    else setNotice(converted ? `صارت ${settled.amount}` : null);
   }
 
   function openEdit(item: ShoppingItem) {

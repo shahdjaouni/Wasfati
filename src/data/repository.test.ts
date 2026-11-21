@@ -158,15 +158,19 @@ describe('local repository', () => {
     await repo.clearContent();
     const added = await repo.addPantryItem({ name: 'بندورة', category: 'vegetables', amount: '1 كيلو' });
     const id = added.pantry[0]?.id ?? '';
+    expect(added.pantry[0]).toMatchObject({ amount: '6 حبات', pieces: 6, addedAt: '2026-11-01T00:00:00.000Z' });
     stamp = '2026-11-10T00:00:00.000Z';
     const updated = await repo.updatePantryItem(id, { name: 'طماطم بلدية', amount: '2 كيلو', category: 'staples' });
     expect(updated.pantry[0]).toMatchObject({
       id,
       name: 'طماطم بلدية',
-      amount: '2 كيلو',
+      amount: '12 حبات',
+      pieces: 12,
       category: 'staples',
       addedAt: '2026-11-01T00:00:00.000Z',
     });
+    const rated = await repo.updatePantryItem(id, { amount: '1 كيلو', piecesPerKilo: 4 });
+    expect(rated.pantry[0]).toMatchObject({ amount: '4 حبات', pieces: 4, piecesPerKilo: 4 });
     const listed = await repo.addShopping([{ name: 'حليب', category: 'liquids', amount: 'كيلو', reason: 'أضفتيه إنتِ' }]);
     const shopId = listed.data.shopping[0]?.id ?? '';
     const renamed = await repo.updateShoppingItem(shopId, { name: 'حليب طازج', amount: '2 كيلو' });
@@ -179,7 +183,46 @@ describe('local repository', () => {
     });
     const cleared = await repo.updatePantryItem(id, { amount: '  ' });
     expect(cleared.pantry[0]?.amount).toBeUndefined();
+    expect(cleared.pantry[0]?.pieces).toBeUndefined();
     expect(cleared.pantry[0]?.addedAt).toBe('2026-11-01T00:00:00.000Z');
+  });
+
+  it('deducts pieces, keeps the original day, and records one cook', async () => {
+    const repo = new Repository(new MemoryStorage(), sequentialIds(), () => '2026-11-21T12:00:00.000Z');
+    await repo.clearContent();
+    const added = await repo.addPantryItem({ name: 'بطاطا', category: 'vegetables', amount: '2 كيلو' });
+    const id = added.pantry[0]?.id ?? '';
+    const cooked = await repo.applyCooking({
+      recipeId: 'z',
+      recipeName: 'زربيان',
+      writes: [{ id, pieces: 5, amount: '5 حبات' }],
+      shopping: [{ name: 'باذنجان', category: 'vegetables', amount: 'حبة', reason: 'لزربيان' }],
+    });
+    expect(cooked.data.pantry[0]).toMatchObject({
+      id,
+      amount: '5 حبات',
+      pieces: 5,
+      addedAt: '2026-11-21T12:00:00.000Z',
+    });
+    expect(cooked.added).toBe(1);
+    expect(cooked.data.shopping[0]?.name).toBe('باذنجان');
+    expect(cooked.data.cookLog).toEqual([{ date: '2026-11-21', recipeId: 'z', recipeName: 'زربيان' }]);
+    const again = await repo.applyCooking({
+      recipeId: 'z',
+      recipeName: 'زربيان',
+      writes: [],
+      shopping: [{ name: 'باذنجان', category: 'vegetables', amount: 'حبة' }],
+    });
+    expect(again.added).toBe(0);
+    expect(again.data.cookLog).toHaveLength(1);
+
+    const emptied = await repo.applyCooking({
+      recipeId: 'z',
+      recipeName: 'زربيان',
+      writes: [{ id, pieces: 0, amount: '0 حبات' }],
+      shopping: [],
+    });
+    expect(emptied.data.pantry.find((item) => item.id === id)).toBeUndefined();
   });
 });
 

@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AppText, Notice, Screen } from '../../src/components/ui';
+import { defaultPiecesPerKilo, sanitizeRate, settleQuantity } from '../../src/fridge/pieces';
 import {
   categoryForName,
   fridgeGroups,
@@ -39,6 +40,7 @@ export default function FridgeScreen() {
   const [mode, setMode] = useState<'actions' | 'name' | 'amount' | 'category'>('actions');
   const [nameDraft, setNameDraft] = useState('');
   const [amountDraft, setAmountDraft] = useState('');
+  const [rateDraft, setRateDraft] = useState('');
 
   const readyCount = useMemo(
     () => recipes.filter((recipe) => recipeMatchesListFilter(recipe, pantry, 'ready')).length,
@@ -52,6 +54,7 @@ export default function FridgeScreen() {
     setMode('actions');
     setNameDraft(item.name);
     setAmountDraft(item.amount ?? '');
+    setRateDraft(item.piecesPerKilo ? String(item.piecesPerKilo) : '');
   }
 
   async function saveName() {
@@ -71,18 +74,29 @@ export default function FridgeScreen() {
       return;
     }
     const fallback: IngredientCategory = filter === 'all' ? 'vegetables' : filter;
+    const category = categoryForName(parsed.name, fallback);
+    const settled = settleQuantity(parsed.name, parsed.amount, { category });
     await addPantryItem({
       name: parsed.name,
-      category: categoryForName(parsed.name, fallback),
+      category,
       amount: parsed.amount,
     });
     setDraft('');
-    setNotice(null);
+    const converted = settled.pieces != null && parsed.amount && !/حبة|حبات|حبت/.test(parsed.amount);
+    setNotice(converted ? `صارت ${settled.amount}` : null);
   }
 
   async function saveAmount() {
     if (!menuItem) return;
-    await updatePantryItem(menuItem.id, { amount: amountDraft });
+    const rate = rateDraft.trim();
+    if (rate && sanitizeRate(rate) == null) {
+      setNotice('الكيلو كم حبة؟ اكتبي رقم، مثل 4');
+      return;
+    }
+    await updatePantryItem(menuItem.id, {
+      amount: amountDraft,
+      piecesPerKilo: rate ? sanitizeRate(rate) : null,
+    });
     setMenuId(null);
   }
 
@@ -258,11 +272,25 @@ export default function FridgeScreen() {
                 <TextInput
                   value={amountDraft}
                   onChangeText={setAmountDraft}
-                  placeholder="مثلاً: 2 كيلو"
+                  placeholder="مثلاً: 2 كيلو أو 8 حبات"
                   placeholderTextColor={colors.faint}
                   style={styles.sheetInput}
                   autoFocus
                 />
+                <AppText style={styles.rateLabel}>الكيلو كم حبة؟</AppText>
+                <TextInput
+                  value={rateDraft}
+                  onChangeText={setRateDraft}
+                  placeholder={
+                    defaultPiecesPerKilo(menuItem.name, menuItem.category)
+                      ? `الافتراضي ${defaultPiecesPerKilo(menuItem.name, menuItem.category)}`
+                      : 'اتركيها فاضية إذا ما إلها حبات'
+                  }
+                  placeholderTextColor={colors.faint}
+                  keyboardType="decimal-pad"
+                  style={styles.sheetInput}
+                />
+                <AppText style={styles.rateHint}>حبة وسط. العدد الحالي يبقى، والكيلو الجاي ينحسب على هالرقم.</AppText>
                 <Pressable style={styles.sheetSave} onPress={() => void saveAmount()}>
                   <AppText style={styles.sheetSaveText}>حفظ</AppText>
                 </Pressable>
@@ -544,6 +572,18 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 24,
     color: '#8A3A2A',
+  },
+  rateLabel: {
+    marginTop: 8,
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    lineHeight: 22,
+  },
+  rateHint: {
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.muted,
   },
   sheetInput: {
     height: 52,

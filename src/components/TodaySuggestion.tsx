@@ -13,6 +13,7 @@ export function TodaySuggestion({
   loading,
   saved,
   onCook,
+  onCooked,
   onNext,
   onAddMissing,
   onAddOne,
@@ -22,6 +23,7 @@ export function TodaySuggestion({
   loading?: boolean;
   saved: boolean;
   onCook: () => void;
+  onCooked?: () => void;
   onNext: () => void;
   onAddMissing: () => void;
   onAddOne: (name: string) => void;
@@ -97,6 +99,12 @@ export function TodaySuggestion({
               </AppText>
             ))
           : null}
+
+        {saved && onCooked ? (
+          <Pressable accessibilityRole="button" onPress={onCooked} hitSlop={6} style={styles.linkHit}>
+            <AppText style={styles.link}>طبختها</AppText>
+          </Pressable>
+        ) : null}
 
         {link.missing.length > 0 ? (
           <Pressable accessibilityRole="button" onPress={onAddMissing} hitSlop={6} style={styles.linkHit}>

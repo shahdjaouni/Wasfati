@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { suggestDish } from '../../src/ai/suggestDish';
+import { CookSheet } from '../../src/components/CookSheet';
 import { TodaySuggestion } from '../../src/components/TodaySuggestion';
 import { WeekStrip } from '../../src/components/WeekStrip';
 import { AppText, Button, EmptyNote, Notice, Screen } from '../../src/components/ui';
@@ -37,13 +38,14 @@ const EMPTY_FILTER: Record<HomeFilter, string> = {
 
 export default function TodayScreen() {
   const router = useRouter();
-  const { ready, recipes, pantry, settings, apiKey, cookLog, plan, addShopping, markCooked } = useApp();
+  const { ready, recipes, pantry, settings, apiKey, cookLog, plan, addShopping, cookRecipe } = useApp();
   const [picked, setPicked] = useState<DishSuggestion | null>(null);
   const [excludeIds, setExcludeIds] = useState<string[]>([]);
   const [filter, setFilter] = useState<HomeFilter | null>(null);
   const [filteredEmpty, setFilteredEmpty] = useState(false);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [cookOpen, setCookOpen] = useState(false);
   const started = useRef(false);
   const today = useMemo(() => new Date(), []);
   const todayPlanId = plan.find((slot) => slot.date === dayKey(today))?.recipeId ?? '';
@@ -162,9 +164,9 @@ export default function TodayScreen() {
           saved={saved}
           onCook={() => {
             if (!recipe) return;
-            void markCooked(recipe.id, recipe.name);
-            router.push(`/recipe/${recipe.id}`);
+            router.push(`/recipe/${recipe.id}?cook=1`);
           }}
+          onCooked={() => setCookOpen(true)}
           onNext={() => {
             if (!picked) return;
             void request([...excludeIds, picked.recipe.id], filter);
@@ -176,6 +178,26 @@ export default function TodayScreen() {
           }}
         />
         </View>
+      ) : null}
+
+      {recipe ? (
+        <CookSheet
+          recipe={recipe}
+          pantry={pantry}
+          visible={cookOpen}
+          onClose={() => setCookOpen(false)}
+          onConfirm={(result) => {
+            void cookRecipe({
+              recipeId: recipe.id,
+              recipeName: recipe.name,
+              writes: result.writes,
+              shopping: result.shopping,
+            }).then((added) => {
+              setCookOpen(false);
+              setNotice(added > 0 ? 'خصمنا المكونات وأضفنا الناقص للمشتريات' : 'خصمنا المكونات وسجّلنا الطبخة');
+            });
+          }}
+        />
       ) : null}
 
       {filteredEmpty && filter ? (

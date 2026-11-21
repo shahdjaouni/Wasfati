@@ -32,9 +32,9 @@ npm run typecheck
 
 ## نسخة المعاينة (بدون خادم تطوير)
 
-ملف التثبيت: [`release/tabkha-preview.apk`](release/tabkha-preview.apk) (33,149,811 بايت، معالج arm64 فقط، الإصدار 1.1.7، versionCode 9).
+ملف التثبيت: [`release/tabkha-preview.apk`](release/tabkha-preview.apk) (33,084,391 بايت، معالج arm64 فقط، الإصدار 1.1.8، versionCode 10).
 
-هذه نسخة جاهزة. جافاسكربت مضمّن داخل الملف، فالتطبيق يفتح مثل أي تطبيق مثبّت ولا يطلب عنوان Metro أو نفقاً. الاسم على الهاتف سُفرة. ثلاجتي تسمح بتعديل اسم الصنف بعد الحفظ. المشتريات قائمة واحدة مع رسالة واتساب جاهزة وتذكير أسبوعي من اختيارك. انقل الملف إلى هاتف أندرويد (64-bit) وافتحه. التثبيت فوق 1.1.6 يحدّث التطبيق ويُبقي الوصفات والثلاجة. إذا طلب النظام إذناً، اسمح بالتثبيت من هذا المصدر.
+هذه نسخة جاهزة. جافاسكربت مضمّن داخل الملف، فالتطبيق يفتح مثل أي تطبيق مثبّت ولا يطلب عنوان Metro أو نفقاً. الاسم على الهاتف سُفرة. ثلاجتي تحفظ الخضار بالحبات: كتابة 2 كيلو بطاطا تصير 8 حبات، ومن ⋮ تعدّلين الكيلو كم حبة. الرز والزيت والحليب تبقى بوحدة الكتابة. طبختها تخصم مكونات الوصفة من الثلاجة، والكمية تتعدّل قبل التأكيد، والناقص أو القليل ينضاف للمشتريات. المشتريات تفهم نفس الكتابة، وفيها رسالة واتساب جاهزة وتذكير أسبوعي. انقل الملف إلى هاتف أندرويد (64-bit) وافتحه. التثبيت فوق 1.1.7 يحدّث التطبيق ويُبقي الوصفات والثلاجة. إذا طلب النظام إذناً، اسمح بالتثبيت من هذا المصدر.
 
 تُوقَّع بمفتاح تصحيح أندرويد نفسه حتى يقدر التحديث يمر، وليست نسخة متجر. الحزمة `com.tabkha.app`.
 
@@ -69,9 +69,9 @@ npx expo start --dev-client --tunnel
 
 ## Standalone preview APK
 
-The installable file is [`release/tabkha-preview.apk`](release/tabkha-preview.apk) (33,149,811 bytes, arm64-v8a only, version 1.1.7, versionCode 9). JavaScript and the Arabic fonts are bundled inside the APK, so سُفرة opens like a normal installed app. No Metro server and no tunnel URL. ثلاجتي can rename an item after it is saved. المشتريات is one list with a ready WhatsApp message and a weekly reminder. RTL from 1.1.1 is unchanged.
+The installable file is [`release/tabkha-preview.apk`](release/tabkha-preview.apk) (33,084,391 bytes, arm64-v8a only, version 1.1.8, versionCode 10). JavaScript and the Arabic fonts are bundled inside the APK, so سُفرة opens like a normal installed app. No Metro server and no tunnel URL. ثلاجتي stores produce as pieces: typing 2 كيلو بطاطا is saved as 8 حبات, and الكيلو كم حبة؟ is editable on the item. Rice, oil, and milk stay in the unit you typed. طبختها subtracts the recipe from the fridge, the amounts can be changed before confirming, and anything missing or low can go to المشتريات. Shopping quick-add uses the same conversion, and the list still has a ready WhatsApp message and a weekly reminder. RTL from 1.1.1 is unchanged.
 
-Copy it to a 64-bit Android phone and open it. Installing over the 1.1.6 preview keeps local recipes and pantry data. Allow installation from that source if Android asks. It is signed with the same Android debug key so the update can replace the previous preview; it is not a Play Store build. Package name: `com.tabkha.app`.
+Copy it to a 64-bit Android phone and open it. Installing over the 1.1.7 preview keeps local recipes and pantry data. Allow installation from that source if Android asks. It is signed with the same Android debug key so the update can replace the previous preview; it is not a Play Store build. Package name: `com.tabkha.app`.
 
 Built locally with `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` after `npx expo prebuild --platform android` (the same shape as the `preview` profile in `eas.json`: an internal APK, not a dev client).
 

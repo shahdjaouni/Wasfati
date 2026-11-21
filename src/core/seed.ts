@@ -1,3 +1,4 @@
+import { migrateApp } from '../data/migrate';
 import { defaultGuestPlan } from '../guests/guests';
 import {
   defaultSettings,
@@ -131,7 +132,7 @@ export function createSeedData(ids: () => string, now: () => string): AppData {
 
   const pantry: PantryItem[] = pantryNames.map((item) => ({ ...item, id: ids(), addedAt: stamp }));
 
-  return {
+  return migrateApp({
     recipes,
     pantry,
     shopping: [],
@@ -140,5 +141,5 @@ export function createSeedData(ids: () => string, now: () => string): AppData {
     guestPlan: defaultGuestPlan(new Date(stamp)),
     settings: defaultSettings(),
     initialized: true,
-  };
+  });
 }

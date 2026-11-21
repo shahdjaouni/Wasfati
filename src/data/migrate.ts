@@ -1,10 +1,13 @@
 import { coerceCategory, cleanText } from '../core/text';
+import { sanitizeRate, settleQuantity } from '../fridge/pieces';
 import { migrateGuestPlan } from '../guests/guests';
 import {
   DISH_KINDS,
   type AppData,
   type CookEntry,
   type DishKind,
+  type Ingredient,
+  type IngredientCategory,
   type PantryItem,
   type PlanSlot,
   type Recipe,
@@ -27,13 +30,26 @@ function optionalKind(value: unknown): DishKind | undefined {
   return DISH_KINDS.includes(value as DishKind) ? (value as DishKind) : undefined;
 }
 
+function migrateIngredient(value: unknown): Ingredient | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as Ingredient;
+  if (typeof raw.name !== 'string' || !cleanText(raw.name)) return null;
+  const name = cleanText(raw.name);
+  const category = coerceCategory(raw.category) as IngredientCategory;
+  const amount = typeof raw.amount === 'string' ? cleanText(raw.amount) : '';
+  const settled = settleQuantity(name, amount, { category });
+  return { name, category, amount: settled.amount };
+}
+
 export function migrateRecipe(value: unknown): Recipe | null {
   if (!value || typeof value !== 'object') return null;
   const raw = value as Recipe;
   if (typeof raw.id !== 'string' || typeof raw.name !== 'string') return null;
   return {
     ...raw,
-    ingredients: Array.isArray(raw.ingredients) ? raw.ingredients : [],
+    ingredients: Array.isArray(raw.ingredients)
+      ? raw.ingredients.map(migrateIngredient).filter((item): item is Ingredient => item !== null)
+      : [],
     steps: Array.isArray(raw.steps) ? raw.steps : [],
     minutes: optionalCount(raw.minutes),
     servings: optionalCount(raw.servings),
@@ -48,7 +64,20 @@ export function migratePantryItem(value: unknown): PantryItem | null {
   const raw = value as PantryItem;
   if (typeof raw.id !== 'string' || typeof raw.name !== 'string') return null;
   const addedAt = typeof raw.addedAt === 'string' && !Number.isNaN(Date.parse(raw.addedAt)) ? raw.addedAt : undefined;
-  return { ...raw, addedAt };
+  const name = cleanText(raw.name);
+  const category = coerceCategory(raw.category);
+  const piecesPerKilo = sanitizeRate(raw.piecesPerKilo);
+  const amount = typeof raw.amount === 'string' ? cleanText(raw.amount) : '';
+  const settled = settleQuantity(name, amount, { category, piecesPerKilo });
+  return {
+    id: raw.id,
+    name,
+    category,
+    amount: settled.amount,
+    pieces: settled.pieces,
+    piecesPerKilo,
+    addedAt,
+  };
 }
 
 export function migrateCookLog(value: unknown): CookEntry[] {
@@ -83,11 +112,15 @@ export function migrateShoppingItem(value: unknown): ShoppingItem | null {
   const raw = value as ShoppingItem;
   if (typeof raw.id !== 'string' || typeof raw.name !== 'string' || !cleanText(raw.name)) return null;
   const reason = typeof raw.reason === 'string' ? cleanText(raw.reason) : '';
+  const name = cleanText(raw.name);
+  const category = coerceCategory(raw.category);
+  const amount = typeof raw.amount === 'string' ? cleanText(raw.amount) : '';
+  const settled = settleQuantity(name, amount, { category });
   return {
     id: raw.id,
-    name: cleanText(raw.name),
-    category: coerceCategory(raw.category),
-    amount: typeof raw.amount === 'string' && cleanText(raw.amount) ? cleanText(raw.amount) : undefined,
+    name,
+    category,
+    amount: settled.amount,
     checked: raw.checked === true,
     createdAt: typeof raw.createdAt === 'string' && raw.createdAt ? raw.createdAt : '1970-01-01T00:00:00.000Z',
     reason: reason || undefined,

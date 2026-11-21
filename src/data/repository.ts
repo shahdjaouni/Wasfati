@@ -6,6 +6,7 @@ import type {
   Ingredient,
   IngredientCategory,
   PantryItem,
+  PantryPatch,
   PlanSlot,
   Recipe,
   Settings,
@@ -13,7 +14,8 @@ import type {
 import { createId } from '../types';
 import { createSeedData } from '../core/seed';
 import { mergeIntoShopping, type ShoppingLine } from '../core/shopping';
-import { cleanText, coerceCategory } from '../core/text';
+import { cleanText, coerceCategory, namesMatch } from '../core/text';
+import { sanitizeRate, settleQuantity, type PantryWrite } from '../fridge/pieces';
 import { dayKey } from '../home/today';
 import { migrateApp, optionalCount } from './migrate';
 import { sanitizeSettings } from './settings';
@@ -92,19 +94,26 @@ export class Repository {
   async addPantryItem(input: Omit<PantryItem, 'id'>): Promise<AppData> {
     const name = cleanText(input.name);
     if (!name) return this.load();
-    return this.update((data) => ({
-      ...data,
-      pantry: [
-        ...data.pantry,
-        {
-          id: this.ids(),
-          name,
-          category: coerceCategory(input.category),
-          amount: input.amount ? cleanText(input.amount) : undefined,
-          addedAt: this.now(),
-        },
-      ],
-    }));
+    return this.update((data) => {
+      const category = coerceCategory(input.category);
+      const piecesPerKilo = sanitizeRate(input.piecesPerKilo);
+      const settled = settleQuantity(name, input.amount, { category, piecesPerKilo });
+      return {
+        ...data,
+        pantry: [
+          ...data.pantry,
+          {
+            id: this.ids(),
+            name,
+            category,
+            amount: settled.amount,
+            pieces: settled.pieces,
+            piecesPerKilo,
+            addedAt: this.now(),
+          },
+        ],
+      };
+    });
   }
 
   async deletePantryItem(id: string): Promise<AppData> {
@@ -115,18 +124,18 @@ export class Repository {
   }
 
   /** Quantity and shelf edits keep the original date, so a use-soon note does not reset. */
-  async updatePantryItem(
-    id: string,
-    patch: { name?: string; amount?: string; category?: IngredientCategory },
-  ): Promise<AppData> {
+  async updatePantryItem(id: string, patch: PantryPatch): Promise<AppData> {
     return this.update((data) => ({
       ...data,
       pantry: data.pantry.map((item) => {
         if (item.id !== id) return item;
         const name = patch.name === undefined ? item.name : cleanText(patch.name) || item.name;
-        const amount = patch.amount === undefined ? item.amount : cleanText(patch.amount) || undefined;
         const category = patch.category === undefined ? item.category : coerceCategory(patch.category);
-        return { ...item, name, amount, category };
+        const piecesPerKilo =
+          patch.piecesPerKilo === undefined ? item.piecesPerKilo : sanitizeRate(patch.piecesPerKilo);
+        const amountSource = patch.amount === undefined ? item.amount : patch.amount;
+        const settled = settleQuantity(name, amountSource, { category, piecesPerKilo });
+        return { ...item, name, category, amount: settled.amount, pieces: settled.pieces, piecesPerKilo };
       }),
     }));
   }
@@ -140,10 +149,12 @@ export class Repository {
       shopping: data.shopping.map((item) => {
         if (item.id !== id) return item;
         const name = patch.name === undefined ? item.name : cleanText(patch.name) || item.name;
-        const amount = patch.amount === undefined ? item.amount : cleanText(patch.amount) || undefined;
         const category = patch.category === undefined ? item.category : coerceCategory(patch.category);
         const reason = patch.reason === undefined ? item.reason : cleanText(patch.reason) || undefined;
-        return { ...item, name, amount, category, reason };
+        const match = data.pantry.find((pantryItem) => namesMatch(pantryItem.name, name));
+        const amountSource = patch.amount === undefined ? item.amount : patch.amount;
+        const settled = settleQuantity(name, amountSource, { category, piecesPerKilo: match?.piecesPerKilo });
+        return { ...item, name, amount: settled.amount, category, reason };
       }),
     }));
   }
@@ -151,7 +162,7 @@ export class Repository {
   async addShopping(incoming: ShoppingLine[]): Promise<{ data: AppData; added: number }> {
     let added = 0;
     const data = await this.update((current) => {
-      const merged = mergeIntoShopping(current.shopping, incoming, this.now(), this.ids);
+      const merged = mergeIntoShopping(current.shopping, this.settleLines(incoming, current.pantry), this.now(), this.ids);
       added = merged.added;
       return { ...current, shopping: merged.items };
     });
@@ -207,6 +218,47 @@ export class Repository {
     }));
   }
 
+  /**
+   * Takes the confirmed quantities off the shelf, adds whatever she still needs,
+   * and records today as cooked. A second cook the same day stays one check.
+   */
+  async applyCooking(input: {
+    recipeId: string;
+    recipeName: string;
+    writes: PantryWrite[];
+    shopping: ShoppingLine[];
+  }): Promise<{ data: AppData; added: number }> {
+    let added = 0;
+    const data = await this.update((current) => {
+      const writes = new Map<string, PantryWrite>();
+      for (const write of input.writes) writes.set(write.id, write);
+      const pantry = current.pantry.flatMap((item) => {
+        const write = writes.get(item.id);
+        if (!write) return [item];
+        const pieces = write.clearPieces ? undefined : write.pieces;
+        if (pieces === 0 || write.amount === '0 غرام') return [];
+        return [{ ...item, amount: write.amount, pieces }];
+      });
+      const merged = mergeIntoShopping(
+        current.shopping,
+        this.settleLines(input.shopping, pantry),
+        this.now(),
+        this.ids,
+      );
+      added = merged.added;
+      const name = cleanText(input.recipeName);
+      const cookLog =
+        !input.recipeId || !name
+          ? current.cookLog
+          : [
+              ...current.cookLog.filter((entry) => entry.date !== dayKey(new Date(this.now()))),
+              { date: dayKey(new Date(this.now())), recipeId: input.recipeId, recipeName: name },
+            ];
+      return { ...current, pantry, shopping: merged.items, cookLog };
+    });
+    return { data, added };
+  }
+
   async markCooked(recipeId: string, recipeName: string): Promise<AppData> {
     const name = cleanText(recipeName);
     if (!recipeId || !name) return this.load();
@@ -242,12 +294,13 @@ export class Repository {
 
   private normalizeRecipe(input: RecipeInput, id: string | undefined, previous: Recipe | undefined): Recipe {
     const stamp = this.now();
-    const ingredients = input.ingredients
-      .map((ingredient) => ({
-        name: cleanText(ingredient.name),
-        category: coerceCategory(ingredient.category),
-        amount: ingredient.amount ? cleanText(ingredient.amount) : undefined,
-      }))
+      const ingredients = input.ingredients
+      .map((ingredient) => {
+        const name = cleanText(ingredient.name);
+        const category = coerceCategory(ingredient.category);
+        const settled = settleQuantity(name, ingredient.amount, { category });
+        return { name, category, amount: settled.amount };
+      })
       .filter((ingredient) => ingredient.name);
     const steps = input.steps.map((step) => cleanText(step)).filter(Boolean);
     return {
@@ -264,6 +317,16 @@ export class Repository {
       createdAt: previous?.createdAt ?? stamp,
       updatedAt: stamp,
     };
+  }
+
+  private settleLines(lines: ShoppingLine[], pantry: PantryItem[]): ShoppingLine[] {
+    return lines.map((line) => {
+      const name = cleanText(line.name);
+      const category = coerceCategory(line.category);
+      const match = pantry.find((item) => namesMatch(item.name, name));
+      const settled = settleQuantity(name, line.amount, { category, piecesPerKilo: match?.piecesPerKilo });
+      return { ...line, name, category, amount: settled.amount };
+    });
   }
 
   private async read(): Promise<AppData | null> {
