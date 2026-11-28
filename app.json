@@ -1,0 +1,67 @@
+{
+  "expo": {
+    "name": "سُفرة",
+    "slug": "tabkha",
+    "version": "1.2.1",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "tabkha",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tabkha.app"
+    },
+    "android": {
+      "versionCode": 13,
+      "package": "com.tabkha.app",
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/monochrome-icon.png",
+        "backgroundColor": "#F4F5F0"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-dev-client",
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#F4F5F0"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#2F5D3A"
+        }
+      ],
+      "./plugins/withAndroidRtl.js",
+      "./plugins/withShareIntent.js",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "سُفرة تحتاج الوصول للصور لقراءة الفاتورة والوصفة وإرفاق صورة الطبق.",
+          "cameraPermission": "سُفرة تحتاج الكاميرا لتصوير الفاتورة والوصفة والطبق."
+        }
+      ],
+      "expo-sharing"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "supportsRTL": true
+    }
+  }
+}
