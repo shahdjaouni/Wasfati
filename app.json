@@ -2,7 +2,7 @@
   "expo": {
     "name": "سُفرة",
     "slug": "tabkha",
-    "version": "1.1.9",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "tabkha",
@@ -13,11 +13,12 @@
       "bundleIdentifier": "com.tabkha.app"
     },
     "android": {
-      "versionCode": 11,
+      "versionCode": 12,
       "package": "com.tabkha.app",
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/monochrome-icon.png",
         "backgroundColor": "#F4F5F0"
       },
       "predictiveBackGestureEnabled": false
@@ -49,10 +50,11 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "سُفرة تحتاج الوصول للصور لإرفاق صورة الطبق.",
-          "cameraPermission": "سُفرة تحتاج الكاميرا لتصوير الطبق."
+          "photosPermission": "سُفرة تحتاج الوصول للصور لقراءة الفاتورة وإرفاق صورة الطبق.",
+          "cameraPermission": "سُفرة تحتاج الكاميرا لتصوير الفاتورة والطبق."
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": false

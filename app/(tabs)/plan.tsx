@@ -3,7 +3,8 @@ import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppText, Button, Notice, Screen } from '../../src/components/ui';
-import { SHORT_DAYS, weekStartingSaturday } from '../../src/home/today';
+import { SHORT_DAYS, weekWindow } from '../../src/home/today';
+import { tasteFromSettings } from '../../src/taste/taste';
 import {
   FREQUENCY_CHOICES,
   applyFrequency,
@@ -27,9 +28,13 @@ export default function PlanScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [picking, setPicking] = useState<string | null>(null);
   const today = useMemo(() => new Date(), []);
-  const week = useMemo(() => weekStartingSaturday(today), [today]);
+  const week = useMemo(() => weekWindow(today, settings.weekStartsOn), [today, settings.weekStartsOn]);
+  const taste = useMemo(() => tasteFromSettings(settings), [settings]);
   const cooked = useMemo(() => new Set(cookLog.map((entry) => entry.date)), [cookLog]);
-  const dates = useMemo(() => selectedDates(today, settings.planDays), [today, settings.planDays]);
+  const dates = useMemo(
+    () => selectedDates(today, settings.planDays, settings.weekStartsOn),
+    [today, settings.planDays, settings.weekStartsOn],
+  );
   const slots = useMemo(
     () => dates.map((date) => plan.find((slot) => slot.date === date) ?? { date, recipeId: '' }),
     [dates, plan],
@@ -61,10 +66,11 @@ export default function PlanScreen() {
       people: settings.planPeople,
       dates: missing,
       reservedIds: reserved,
+      taste,
     });
     if (next.length === 0) return;
     void setWeekPlan(missing, next);
-  }, [ready, recipes, pantry, dates, plan, settings.planPeople, setWeekPlan]);
+  }, [ready, recipes, pantry, dates, plan, settings.planPeople, taste, setWeekPlan]);
 
   async function chooseFrequency(goal: number) {
     await updateSettings({ ...settings, ...applyFrequency(goal) });
@@ -83,7 +89,7 @@ export default function PlanScreen() {
       setNotice('ما في وصفات محفوظة الآن لنقترح غيرها.');
       return;
     }
-    const next = resuggestOpenDays({ recipes, pantry, people: settings.planPeople, dates, existing: plan });
+    const next = resuggestOpenDays({ recipes, pantry, people: settings.planPeople, dates, existing: plan, taste });
     const opened = next.filter((slot) => slot.manual === false);
     if (opened.length === 0) {
       setNotice('الأيام اللي اخترتيها بتظل. ما في يوم مفتوح للاقتراح.');
@@ -101,7 +107,7 @@ export default function PlanScreen() {
   return (
     <Screen>
       <View style={styles.header}>
-        <AppText style={styles.range}>{weekRangeLabel(today)}</AppText>
+        <AppText style={styles.range}>{weekRangeLabel(today, settings.weekStartsOn)}</AppText>
         <AppText style={styles.title}>خطتي الأسبوعية</AppText>
       </View>
 
@@ -194,15 +200,15 @@ export default function PlanScreen() {
           <View style={styles.rows}>
             {slots.map((slot) => {
               const day = week.find((item) => item.key === slot.date);
-              const index = week.findIndex((item) => item.key === slot.date);
+              const planIndex = day?.planIndex ?? -1;
               const recipe = recipes.find((item) => item.id === slot.recipeId) ?? null;
               const badge = planBadge(Boolean(day?.isToday), cooked.has(slot.date));
-              const leftover = leftoverNote(index, settings.planDouble);
+              const leftover = leftoverNote(planIndex, settings.planDouble);
               const todayTile = Boolean(day?.isToday);
               return (
                 <Pressable key={slot.date} accessibilityRole="button" onPress={() => setPicking(slot.date)} style={styles.row}>
                   <View style={[styles.tile, todayTile && styles.tileToday]}>
-                    <AppText style={[styles.tileText, todayTile && styles.tileTextToday]}>{SHORT_DAYS[index] ?? ''}</AppText>
+                    <AppText style={[styles.tileText, todayTile && styles.tileTextToday]}>{SHORT_DAYS[planIndex] ?? ''}</AppText>
                   </View>
                   <View style={styles.rowBody}>
                     <AppText style={styles.dish} numberOfLines={1}>

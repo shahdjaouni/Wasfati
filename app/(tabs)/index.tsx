@@ -18,6 +18,7 @@ import {
   type HomeFilter,
 } from '../../src/home/today';
 import { plannedRecipeForToday } from '../../src/plan/plan';
+import { recipeBlocked, tasteFromSettings } from '../../src/taste/taste';
 import { useApp } from '../../src/state/AppProvider';
 import type { DishSuggestion, Ingredient } from '../../src/types';
 import { colors, fonts, rtl } from '../../src/theme';
@@ -49,6 +50,14 @@ export default function TodayScreen() {
   const started = useRef(false);
   const today = useMemo(() => new Date(), []);
   const todayPlanId = plan.find((slot) => slot.date === dayKey(today))?.recipeId ?? '';
+  const tasteKey = [
+    settings.vegetarian,
+    settings.lightMeals,
+    settings.onHandOnly,
+    settings.allergens.join(','),
+    settings.dislikes.join(','),
+    settings.welcomeSeen,
+  ].join('|');
   const snapshot = useRef({ recipes, pantry, settings, apiKey, filter, plan });
   snapshot.current = { recipes, pantry, settings, apiKey, filter, plan };
 
@@ -56,8 +65,9 @@ export default function TodayScreen() {
     const current = snapshot.current;
     const pool = recipesForFilter(current.recipes, current.pantry, active);
     setLoading(true);
+    const taste = tasteFromSettings(current.settings);
     const planned = plannedRecipeForToday(pool, current.plan, dayKey(today), current.pantry, null);
-    if (planned && exclude.length === 0) {
+    if (planned && exclude.length === 0 && !recipeBlocked(planned, current.pantry, taste)) {
       setPicked({ recipe: planned, source: 'local', note: 'من خطتك لهاليوم' });
       setFilteredEmpty(false);
       setExcludeIds([]);
@@ -79,6 +89,7 @@ export default function TodayScreen() {
       apiKey: current.apiKey,
       baseUrl: current.settings.aiBaseUrl,
       model: current.settings.aiModel,
+      taste,
     });
     const usable =
       suggestion && (!active || recipeMatchesFilter(suggestion.recipe, current.pantry, active)) ? suggestion : null;
@@ -90,13 +101,17 @@ export default function TodayScreen() {
 
   useEffect(() => {
     if (!ready) return;
+    if (!snapshot.current.settings.welcomeSeen) {
+      router.replace('/welcome');
+      return;
+    }
     if (!started.current) {
       started.current = true;
       void request([], null);
       return;
     }
     void request([], snapshot.current.filter);
-  }, [ready, todayPlanId]);
+  }, [ready, todayPlanId, tasteKey, router]);
 
   const recipe = useMemo(() => {
     if (!picked) return null;
@@ -134,7 +149,7 @@ export default function TodayScreen() {
           hitSlop={10}
           style={styles.settings}
         >
-          <Feather name="sliders" size={22} color={colors.text} />
+          <Feather name="settings" size={22} color={colors.text} />
         </Pressable>
       </View>
 
@@ -143,6 +158,7 @@ export default function TodayScreen() {
         today={today}
         cookedKeys={cookLog.map((entry) => entry.date)}
         goal={settings.weeklyGoal}
+        weekStartsOn={settings.weekStartsOn}
         onPress={() => router.push('/plan')}
       />
       </View>

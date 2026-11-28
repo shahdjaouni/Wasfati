@@ -38,7 +38,7 @@ export function createHomeSample(today: Date): AppData {
 
   return {
     initialized: true,
-    settings: defaultSettings(),
+    settings: { ...defaultSettings(), welcomeSeen: true },
     shopping: [],
     plan: [],
     guestPlan: defaultGuestPlan(today),

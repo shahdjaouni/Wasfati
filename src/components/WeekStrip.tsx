@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { cookedOn, weekCaption, weekStartingSaturday, type WeekDay } from '../home/today';
+import { cookedOn, weekCaption, weekWindow, type WeekDay } from '../home/today';
 import { colors, fonts, rtl } from '../theme';
 import { AppText } from './ui';
 
@@ -8,14 +8,16 @@ export function WeekStrip({
   today,
   cookedKeys = [],
   goal,
+  weekStartsOn = 0,
   onPress,
 }: {
   today: Date;
   cookedKeys?: readonly string[];
   goal: number;
+  weekStartsOn?: number;
   onPress?: () => void;
 }) {
-  const days = weekStartingSaturday(today);
+  const days = weekWindow(today, weekStartsOn);
   const cooked = cookedOn(days, cookedKeys);
   const cookedCount = cooked.filter(Boolean).length;
 

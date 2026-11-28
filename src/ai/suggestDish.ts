@@ -1,3 +1,5 @@
+import type { Taste } from '../taste/taste';
+import { recipeBlocked } from '../taste/taste';
 import type { DishSuggestion, PantryItem, Recipe } from '../types';
 import { createId } from '../types';
 import { localSuggestion } from '../core/suggest';
@@ -23,13 +25,18 @@ export async function suggestDish(options: {
   fetchImpl?: typeof fetch;
   now?: string;
   createRecipeId?: () => string;
+  taste?: Taste;
 }): Promise<DishSuggestion | null> {
   const excludeIds = options.excludeIds ?? [];
+  const recipes = options.taste
+    ? options.recipes.filter((recipe) => !recipeBlocked(recipe, options.pantry, options.taste))
+    : options.recipes;
   const local = localSuggestion({
-    recipes: options.recipes,
+    recipes,
     pantry: options.pantry,
     excludeIds,
     now: options.now,
+    taste: options.taste,
   });
 
   const apiKey = options.apiKey?.trim();
@@ -53,7 +60,8 @@ export async function suggestDish(options: {
               category: item.category,
               amount: item.amount ?? '',
             })),
-            recipes: options.recipes.map((recipe) => ({
+            preferences: options.taste ?? null,
+            recipes: recipes.map((recipe) => ({
               id: recipe.id,
               name: recipe.name,
               ingredients: recipe.ingredients,
@@ -66,7 +74,7 @@ export async function suggestDish(options: {
 
     const payload = parseAiSuggestion(content);
     const resolved = payload
-      ? resolvePayload(payload, options.recipes, excludeIds, options.now, options.createRecipeId)
+      ? resolvePayload(payload, recipes, excludeIds, options.now, options.createRecipeId)
       : null;
     if (resolved) return resolved;
   } catch {

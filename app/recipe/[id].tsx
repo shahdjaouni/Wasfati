@@ -90,7 +90,9 @@ function RecipeForm({ existing, startCook }: { existing?: Recipe; startCook?: bo
   const id = useRef(existing?.id ?? createId()).current;
   const [name, setName] = useState(existing?.name ?? '');
   const [minutes, setMinutes] = useState(existing?.minutes ? String(existing.minutes) : '');
-  const [servings, setServings] = useState(existing?.servings ? String(existing.servings) : '');
+  const [servings, setServings] = useState(
+    existing?.servings ? String(existing.servings) : existing ? '' : String(settings.planPeople),
+  );
   const [kind, setKind] = useState<DishKind | null>(existing?.kind ?? null);
   const [vegetarian, setVegetarian] = useState(existing?.vegetarian === true);
   const [favorite, setFavorite] = useState(existing?.favorite === true);

@@ -146,7 +146,7 @@ export default function FridgeScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="صوّري الفاتورة وأضيفي كل شي مرة وحدة"
-          onPress={() => setNotice('قريباً')}
+          onPress={() => router.push('/receipt')}
           style={styles.receipt}
         >
           <Feather name="camera" size={18} color={colors.primaryDark} />

@@ -41,6 +41,7 @@ export function createPlanSample(today: Date): AppData {
     initialized: true,
     settings: {
       ...defaultSettings(),
+      welcomeSeen: true,
       weeklyGoal: 3,
       planDays: [1, 3, 6],
       planPeople: 4,

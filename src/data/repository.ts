@@ -18,7 +18,7 @@ import { mergeIntoShopping, type ShoppingLine } from '../core/shopping';
 import { cleanText, coerceCategory, namesMatch } from '../core/text';
 import { sanitizeRate, settleQuantity, type PantryWrite } from '../fridge/pieces';
 import { dayKey } from '../home/today';
-import { migrateApp, optionalCount } from './migrate';
+import { migrateApp, migrateRecipe, optionalCount } from './migrate';
 import { sanitizeSettings } from './settings';
 
 export interface KeyValueStore {
@@ -182,6 +182,45 @@ export class Repository {
       ...data,
       shopping: data.shopping.map((item) => (item.id === id ? { ...item, checked: !item.checked } : item)),
     }));
+  }
+
+  async applyReceipt(
+    lines: Array<{ name: string; amount: string; category: IngredientCategory }>,
+    shoppingIds: readonly string[],
+  ): Promise<AppData> {
+    return this.update((data) => {
+      let pantry = data.pantry;
+      for (const line of lines) {
+        const name = cleanText(line.name);
+        if (!name) continue;
+        const category = coerceCategory(line.category);
+        const piecesPerKilo = pantry.find((item) => namesMatch(item.name, name))?.piecesPerKilo;
+        const settled = settleQuantity(name, line.amount, { category, piecesPerKilo });
+        pantry = [
+          ...pantry,
+          {
+            id: this.ids(),
+            name,
+            category,
+            amount: settled.amount,
+            pieces: settled.pieces,
+            piecesPerKilo,
+            addedAt: this.now(),
+          },
+        ];
+      }
+      const drop = new Set(shoppingIds);
+      return {
+        ...data,
+        pantry,
+        shopping: data.shopping.filter((item) => !drop.has(item.id)),
+      };
+    });
+  }
+
+  async replaceRecipes(incoming: readonly Recipe[]): Promise<AppData> {
+    const recipes = incoming.map((item) => migrateRecipe(item)).filter((item): item is Recipe => item !== null);
+    return this.update((data) => ({ ...data, recipes }));
   }
 
   async deleteShopping(id: string): Promise<AppData> {

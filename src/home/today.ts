@@ -44,19 +44,33 @@ function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
-/** Saturday through Friday, with today labeled اليوم. */
-export function weekStartingSaturday(today: Date): WeekDay[] {
-  const start = startOfDay(today);
-  const sinceSaturday = (start.getDay() + 1) % 7;
-  start.setDate(start.getDate() - sinceSaturday);
-  const todayKey = dayKey(today);
+export interface PlanWeekDay extends WeekDay {
+  /** Saturday = 0 through Friday = 6, independent of which day opens the week. */
+  planIndex: number;
+}
 
-  return SHORT_DAYS.map((label, index) => {
-    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
+/**
+ * Seven days beginning on `weekStartsOn` (Saturday = 0).
+ * The default is Saturday, which is the week older saves already use.
+ */
+export function weekWindow(today: Date, weekStartsOn = 0): PlanWeekDay[] {
+  const startIndex = ((weekStartsOn % 7) + 7) % 7;
+  const start = startOfDay(today);
+  const todayIndex = (start.getDay() + 1) % 7;
+  start.setDate(start.getDate() - ((todayIndex - startIndex + 7) % 7));
+  const todayKey = dayKey(today);
+  return Array.from({ length: 7 }, (_, offset) => {
+    const planIndex = (startIndex + offset) % 7;
+    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset);
     const key = dayKey(date);
     const isToday = key === todayKey;
-    return { key, label: isToday ? 'اليوم' : label, isToday };
+    return { key, label: isToday ? 'اليوم' : SHORT_DAYS[planIndex], isToday, planIndex };
   });
+}
+
+/** Saturday through Friday, with today labeled اليوم. */
+export function weekStartingSaturday(today: Date): WeekDay[] {
+  return weekWindow(today, 0).map(({ key, label, isToday }) => ({ key, label, isToday }));
 }
 
 /**

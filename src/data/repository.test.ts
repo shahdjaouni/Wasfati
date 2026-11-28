@@ -9,6 +9,7 @@ describe('local repository', () => {
     const seeded = await repo.load();
     expect(seeded.recipes.length).toBeGreaterThan(0);
     expect(seeded.initialized).toBe(true);
+    expect(seeded.settings.welcomeSeen).toBe(false);
 
     const again = await repo.load();
     expect(again.recipes.map((recipe) => recipe.id)).toEqual(seeded.recipes.map((recipe) => recipe.id));
@@ -100,6 +101,7 @@ describe('local repository', () => {
     expect(loaded.recipes[0]?.kind).toBe('main');
     expect(loaded.recipes[0]?.vegetarian).toBe(true);
     expect(loaded.recipes[0]?.favorite).toBe(true);
+    expect(loaded.settings.welcomeSeen).toBe(true);
     expect(loaded.recipes[1]?.favorite).toBeUndefined();
     expect(loaded.recipes[1]?.minutes).toBeUndefined();
     expect(loaded.recipes[1]?.kind).toBeUndefined();
@@ -223,6 +225,23 @@ describe('local repository', () => {
       shopping: [],
     });
     expect(emptied.data.pantry.find((item) => item.id === id)).toBeUndefined();
+  });
+
+  it('adds a scanned receipt in pieces and drops the matching shopping row', async () => {
+    const repo = new Repository(new MemoryStorage(), sequentialIds(), () => '2026-11-28T12:00:00.000Z');
+    await repo.clearContent();
+    await repo.addShopping([{ name: 'بندورة', category: 'vegetables', amount: 'كيلو', reason: 'أضفتيه إنتِ' }]);
+    const before = await repo.load();
+    const shoppingId = before.shopping[0]?.id ?? '';
+    const saved = await repo.applyReceipt(
+      [
+        { name: 'بطاطا', amount: 'كيلو', category: 'vegetables' },
+        { name: 'بندورة', amount: 'كيلو', category: 'vegetables' },
+      ],
+      [shoppingId],
+    );
+    expect(saved.pantry.map((item) => item.amount)).toEqual(['4 حبات', '6 حبات']);
+    expect(saved.shopping).toEqual([]);
   });
 });
 

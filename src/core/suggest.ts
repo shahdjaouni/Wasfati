@@ -1,4 +1,5 @@
 import { ratingBonus } from '../cook/cookMode';
+import { recipeBlocked, tasteAdjust, type Taste } from '../taste/taste';
 import type { Ingredient, PantryItem, Recipe } from '../types';
 import { coverage, linkRecipeToPantry } from './match';
 import { cleanText } from './text';
@@ -11,13 +12,15 @@ export interface LocalPick {
 
 const CATEGORY_ORDER = ['vegetables', 'staples', 'liquids', 'spices'] as const;
 
-export function rankRecipes(recipes: Recipe[], pantry: PantryItem[], excludeIds: string[] = []): Recipe[] {
+export function rankRecipes(recipes: Recipe[], pantry: PantryItem[], excludeIds: string[] = [], taste?: Taste): Recipe[] {
   const excluded = new Set(excludeIds);
   return recipes
-    .filter((recipe) => !excluded.has(recipe.id))
+    .filter((recipe) => !excluded.has(recipe.id) && !recipeBlocked(recipe, pantry, taste))
     .map((recipe) => ({ recipe, link: linkRecipeToPantry(recipe, pantry) }))
     .sort((a, b) => {
-      const byScore = coverage(b.link) + ratingBonus(b.recipe.rating) - (coverage(a.link) + ratingBonus(a.recipe.rating));
+      const score = (item: { recipe: Recipe; link: ReturnType<typeof linkRecipeToPantry> }) =>
+        coverage(item.link) + ratingBonus(item.recipe.rating) + tasteAdjust(item.recipe, taste);
+      const byScore = score(b) - score(a);
       if (byScore !== 0) return byScore;
       if (b.link.haveCount !== a.link.haveCount) return b.link.haveCount - a.link.haveCount;
       const missingA = a.link.total - a.link.haveCount;
@@ -62,17 +65,21 @@ export function localSuggestion(options: {
   pantry: PantryItem[];
   excludeIds: string[];
   now?: string;
+  taste?: Taste;
 }): LocalPick | null {
-  const ranked = rankRecipes(options.recipes, options.pantry, options.excludeIds);
+  const ranked = rankRecipes(options.recipes, options.pantry, options.excludeIds, options.taste);
   if (ranked[0]) return { recipe: ranked[0] };
 
-  const generated = recipeFromPantry(options.pantry, PANTRY_DISH_ID, options.now);
+  const generated =
+    options.taste?.vegetarian || (options.taste?.allergens.length ?? 0) > 0
+      ? null
+      : recipeFromPantry(options.pantry, PANTRY_DISH_ID, options.now);
   if (generated && !options.excludeIds.includes(PANTRY_DISH_ID)) {
     return { recipe: generated, note: 'اقتراح سريع مما هو متوفر في الثلاجة' };
   }
 
   if (options.excludeIds.length > 0) {
-    const again = rankRecipes(options.recipes, options.pantry, [])[0];
+    const again = rankRecipes(options.recipes, options.pantry, [], options.taste)[0];
     if (again) {
       return { recipe: again, note: 'هذه أقرب الوصفات المحفوظة لما في الثلاجة', wrapped: true };
     }

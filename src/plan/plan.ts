@@ -2,7 +2,8 @@ import { linkRecipeToPantry } from '../core/match';
 import { mealReason, type ShoppingLine } from '../core/shopping';
 import { rankRecipes } from '../core/suggest';
 import { canonicalName } from '../core/text';
-import { MONTHS, SHORT_DAYS, recipeMatchesFilter, weekStartingSaturday, type HomeFilter } from '../home/today';
+import { MONTHS, SHORT_DAYS, recipeMatchesFilter, weekWindow, type HomeFilter } from '../home/today';
+import type { Taste } from '../taste/taste';
 import type { PantryItem, PlanSlot, Recipe } from '../types';
 
 /**
@@ -63,8 +64,8 @@ export function togglePlanDay(days: readonly number[], index: number): { weeklyG
   return { weeklyGoal: planDays.length, planDays };
 }
 
-export function weekRangeLabel(today: Date): string {
-  const week = weekStartingSaturday(today);
+export function weekRangeLabel(today: Date, weekStartsOn = 0): string {
+  const week = weekWindow(today, weekStartsOn);
   const start = dateFromKey(week[0].key);
   const end = dateFromKey(week[6].key);
   if (start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()) {
@@ -79,12 +80,11 @@ export function dateFromKey(key: string): Date {
 }
 
 /** Calendar dates for the selected weekdays in the Saturday–Friday week of `today`. */
-export function selectedDates(today: Date, planDays: readonly number[]): string[] {
-  const week = weekStartingSaturday(today);
-  return [...planDays]
-    .filter((index) => Number.isInteger(index) && index >= 0 && index < week.length)
-    .sort((a, b) => a - b)
-    .map((index) => week[index].key);
+export function selectedDates(today: Date, planDays: readonly number[], weekStartsOn = 0): string[] {
+  const wanted = new Set(planDays.filter((index) => Number.isInteger(index) && index >= 0 && index <= 6));
+  return weekWindow(today, weekStartsOn)
+    .filter((day) => wanted.has(day.planIndex))
+    .map((day) => day.key);
 }
 
 export function peopleLabel(count: number): string {
@@ -116,8 +116,8 @@ export function planBadge(isToday: boolean, cooked: boolean): PlanBadge | null {
   return null;
 }
 
-function recipesForPeople(recipes: readonly Recipe[], pantry: readonly PantryItem[], people: number): Recipe[] {
-  const ranked = rankRecipes([...recipes], [...pantry]);
+function recipesForPeople(recipes: readonly Recipe[], pantry: readonly PantryItem[], people: number, taste?: Taste): Recipe[] {
+  const ranked = rankRecipes([...recipes], [...pantry], [], taste);
   const fits = ranked.filter((recipe) => recipe.servings == null || recipe.servings >= people);
   const small = ranked.filter((recipe) => recipe.servings != null && recipe.servings < people);
   return [...fits, ...small];
@@ -145,9 +145,10 @@ export function fillOpenDays(options: {
   dates: readonly string[];
   reservedIds?: readonly string[];
   avoidIds?: readonly string[];
+  taste?: Taste;
 }): PlanSlot[] {
   if (options.recipes.length === 0 || options.dates.length === 0) return [];
-  const order = recipesForPeople(options.recipes, options.pantry, options.people);
+  const order = recipesForPeople(options.recipes, options.pantry, options.people, options.taste);
   const used = [...(options.reservedIds ?? [])];
   const avoid = new Set(options.avoidIds ?? []);
   const slots: PlanSlot[] = [];
@@ -172,6 +173,7 @@ export function fillWeek(options: {
   pantry: PantryItem[];
   dates: readonly string[];
   people: number;
+  taste?: Taste;
 }): PlanSlot[] {
   return fillOpenDays(options);
 }
@@ -186,6 +188,7 @@ export function resuggestOpenDays(options: {
   people: number;
   dates: readonly string[];
   existing: readonly PlanSlot[];
+  taste?: Taste;
 }): PlanSlot[] {
   const byDate = new Map(options.existing.map((slot) => [slot.date, slot]));
   const locked = options.dates.flatMap((date) => {
@@ -206,6 +209,7 @@ export function resuggestOpenDays(options: {
       const id = byDate.get(date)?.recipeId;
       return id ? [id] : [];
     }),
+    taste: options.taste,
   });
   const suggestedByDate = new Map(suggested.map((slot) => [slot.date, slot]));
   return options.dates.flatMap((date) => {

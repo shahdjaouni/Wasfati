@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildWhatsAppUrl, normalizePhone } from './phone';
 import { MANUAL_REASON, buildShoppingMessage, mealReason, mergeIntoShopping, remainingLabel } from './shopping';
 import { expoWeekday, reminderPhrase, reminderRequest } from './reminder';
-import type { ShoppingItem } from '../types';
+import { defaultSettings, type ShoppingItem } from '../types';
 
 describe('shopping list', () => {
   it('adds missing ingredients once, even across synonyms', () => {
@@ -52,32 +52,17 @@ describe('shopping list', () => {
   it('schedules the shopping reminder only when the user asks for it', () => {
     expect(
       reminderRequest({
-        whatsappNumber: '',
+        ...defaultSettings(),
         reminderEnabled: false,
-        reminderHour: 18,
-        reminderMinute: 0,
-        aiBaseUrl: 'https://api.openai.com/v1',
-        aiModel: 'gpt-4o-mini',
-        weeklyGoal: 3,
-        planDays: [1, 3, 6],
-        planPeople: 4,
-        planDouble: false,
-        reminderWeekday: 4,
       }),
     ).toBeNull();
 
     expect(
       reminderRequest({
-        whatsappNumber: '',
+        ...defaultSettings(),
         reminderEnabled: true,
         reminderHour: 26,
         reminderMinute: -4,
-        aiBaseUrl: 'https://api.openai.com/v1',
-        aiModel: 'gpt-4o-mini',
-        weeklyGoal: 3,
-        planDays: [1, 3, 6],
-        planPeople: 4,
-        planDouble: false,
         reminderWeekday: 9,
       }),
     ).toMatchObject({

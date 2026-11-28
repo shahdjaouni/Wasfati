@@ -90,6 +90,18 @@ export interface ShoppingItem {
   reason?: string;
 }
 
+/** Foods she asked the suggestions to avoid. The chip on الإعدادات uses these ids. */
+export const ALLERGENS = ['nuts', 'dairy', 'gluten', 'eggs', 'sesame'] as const;
+export type Allergen = (typeof ALLERGENS)[number];
+
+export const ALLERGEN_LABELS: Record<Allergen, string> = {
+  nuts: 'مكسرات',
+  dairy: 'ألبان',
+  gluten: 'قمح',
+  eggs: 'بيض',
+  sesame: 'سمسم',
+};
+
 export interface Settings {
   whatsappNumber: string;
   reminderEnabled: boolean;
@@ -99,6 +111,22 @@ export interface Settings {
   reminderWeekday: number;
   aiBaseUrl: string;
   aiModel: string;
+  /** Saturday = 0 through Friday = 6. Missing on older saves means Saturday, the week the plan already uses. */
+  weekStartsOn: number;
+  /** Suggest vegetarian dishes only. */
+  vegetarian: boolean;
+  /** Push fried and heavy dishes down the list. */
+  lightMeals: boolean;
+  allergens: Allergen[];
+  /** Dish or ingredient names she does not want suggested. */
+  dislikes: string[];
+  /** Suggest a recipe only when every ingredient is already in the fridge. */
+  onHandOnly: boolean;
+  /**
+   * Whether she has passed the welcome screen.
+   * Missing on an older save means she already uses the app, so the welcome stays hidden.
+   */
+  welcomeSeen: boolean;
   /**
    * How many days this week (Saturday–Friday) the cook wants to cook.
    * This is the plan frequency (مرة … يومياً) and the home caption's «من».
@@ -198,6 +226,13 @@ export function defaultSettings(): Settings {
     planDays: [1, 3, 6],
     planPeople: 4,
     planDouble: false,
+    weekStartsOn: 0,
+    vegetarian: false,
+    lightMeals: false,
+    allergens: [],
+    dislikes: [],
+    onHandOnly: false,
+    welcomeSeen: false,
   };
 }
 

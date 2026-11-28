@@ -1,7 +1,7 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ShoppingLine } from '../core/shopping';
 import type { CookCommit, PantryWrite } from '../fridge/pieces';
-import type { AppData, CookRating, GuestPlan, PantryItem, PantryPatch, PlanSlot, Settings } from '../types';
+import type { AppData, CookRating, GuestPlan, IngredientCategory, PantryItem, PantryPatch, PlanSlot, Recipe, Settings } from '../types';
 import { defaultGuestPlan } from '../guests/guests';
 import { defaultSettings } from '../types';
 import { deviceStorage } from '../data/asyncStorage';
@@ -48,6 +48,11 @@ interface AppState {
   saveSettings: (settings: Settings, apiKey: string) => Promise<void>;
   resetSamples: () => Promise<void>;
   clearContent: () => Promise<void>;
+  applyReceipt: (
+    lines: Array<{ name: string; amount: string; category: IngredientCategory }>,
+    shoppingIds: readonly string[],
+  ) => Promise<void>;
+  replaceRecipes: (recipes: readonly Recipe[]) => Promise<void>;
 }
 
 const AppContext = createContext<AppState | null>(null);
@@ -164,6 +169,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       async clearContent() {
         setData(await repoRef.current.clearContent());
+      },
+      async applyReceipt(lines, shoppingIds) {
+        setData(await repoRef.current.applyReceipt(lines, shoppingIds));
+      },
+      async replaceRecipes(recipes) {
+        setData(await repoRef.current.replaceRecipes(recipes));
       },
     }),
     [apiKey, data, ready],
