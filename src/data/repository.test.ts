@@ -243,6 +243,39 @@ describe('local repository', () => {
     expect(saved.pantry.map((item) => item.amount)).toEqual(['4 حبات', '6 حبات']);
     expect(saved.shopping).toEqual([]);
   });
+
+  it('keeps an imported recipe, its source, and a step timer', async () => {
+    const repo = new Repository(new MemoryStorage(), sequentialIds(), () => '2026-11-28T12:00:00.000Z');
+    await repo.clearContent();
+    const saved = await repo.saveRecipe({
+      name: 'مقلوبة',
+      ingredients: [{ name: 'بطاطا', category: 'vegetables', amount: 'كيلو' }],
+      steps: ['اطبخي 10 دقائق'],
+      stepSeconds: [600],
+      sourceUrl: 'https://shahiya.example/maq',
+      imported: true,
+      photoUri: null,
+    });
+    expect(saved.recipes[0]).toMatchObject({
+      name: 'مقلوبة',
+      imported: true,
+      sourceUrl: 'https://shahiya.example/maq',
+      stepSeconds: [600],
+    });
+    expect(saved.recipes[0]?.ingredients[0]?.amount).toBe('4 حبات');
+    const edited = await repo.saveRecipe(
+      {
+        name: 'مقلوبة',
+        ingredients: [{ name: 'بطاطا', category: 'vegetables', amount: '4 حبات' }],
+        steps: ['اطبخي 10 دقائق'],
+        photoUri: null,
+      },
+      saved.recipes[0]?.id,
+    );
+    expect(edited.recipes[0]?.imported).toBe(true);
+    expect(edited.recipes[0]?.sourceUrl).toBe('https://shahiya.example/maq');
+    expect(edited.recipes[0]?.stepSeconds).toEqual([600]);
+  });
 });
 
 function sequentialIds(): () => string {

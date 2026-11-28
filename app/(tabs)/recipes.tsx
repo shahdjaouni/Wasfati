@@ -13,7 +13,8 @@ import {
   savedRecipeCount,
   type RecipeListFilter,
 } from '../../src/recipes/recipes';
-import { AppText, Notice, Screen } from '../../src/components/ui';
+import { AppText, Screen } from '../../src/components/ui';
+import { clearPendingImport } from '../../src/import/pending';
 import { useApp } from '../../src/state/AppProvider';
 import { colors, fonts, paragraph, rtl } from '../../src/theme';
 
@@ -25,7 +26,6 @@ export default function RecipesScreen() {
   const { recipes, pantry } = useApp();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<RecipeListFilter>('all');
-  const [notice, setNotice] = useState<string | null>(null);
   const requested = Array.isArray(params.filter) ? params.filter[0] : params.filter;
   const readyAt = Array.isArray(params.readyAt) ? params.readyAt[0] : params.readyAt;
 
@@ -51,7 +51,14 @@ export default function RecipesScreen() {
             <AppText style={styles.count}>{savedRecipeCount(recipes.length)}</AppText>
             <AppText style={styles.title}>وصفاتي</AppText>
           </View>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/recipe/new')} style={styles.add}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              clearPendingImport();
+              router.push('/recipe/new');
+            }}
+            style={styles.add}
+          >
             <Feather name="plus" size={16} color={colors.white} />
             <AppText style={styles.addText}>وصفة جديدة</AppText>
           </Pressable>
@@ -130,17 +137,11 @@ export default function RecipesScreen() {
           </View>
         )}
 
-        {notice ? (
-          <View style={styles.notice}>
-            <Notice>{notice}</Notice>
-          </View>
-        ) : null}
-
         <View style={styles.imports}>
-          <Pressable accessibilityRole="button" onPress={() => setNotice('قريباً')} style={styles.import}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/import-link')} style={styles.import}>
             <AppText style={styles.importText}>استيراد من رابط</AppText>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => setNotice('قريباً')} style={styles.import}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/import-photo')} style={styles.import}>
             <AppText style={styles.importText}>من صورة وصفة</AppText>
           </Pressable>
         </View>
@@ -317,9 +318,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
     color: colors.muted,
-  },
-  notice: {
-    marginTop: 4,
   },
   imports: {
     marginTop: 4,

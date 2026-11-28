@@ -2,7 +2,7 @@
   "expo": {
     "name": "سُفرة",
     "slug": "tabkha",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "tabkha",
@@ -13,7 +13,7 @@
       "bundleIdentifier": "com.tabkha.app"
     },
     "android": {
-      "versionCode": 12,
+      "versionCode": 13,
       "package": "com.tabkha.app",
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
@@ -47,11 +47,12 @@
         }
       ],
       "./plugins/withAndroidRtl.js",
+      "./plugins/withShareIntent.js",
       [
         "expo-image-picker",
         {
-          "photosPermission": "سُفرة تحتاج الوصول للصور لقراءة الفاتورة وإرفاق صورة الطبق.",
-          "cameraPermission": "سُفرة تحتاج الكاميرا لتصوير الفاتورة والطبق."
+          "photosPermission": "سُفرة تحتاج الوصول للصور لقراءة الفاتورة والوصفة وإرفاق صورة الطبق.",
+          "cameraPermission": "سُفرة تحتاج الكاميرا لتصوير الفاتورة والوصفة والطبق."
         }
       ],
       "expo-sharing"

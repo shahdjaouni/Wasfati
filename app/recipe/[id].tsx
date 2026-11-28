@@ -1,5 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import * as Linking from 'expo-linking';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import {
@@ -16,7 +17,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CookMode } from '../../src/components/CookMode';
 import { CookSheet } from '../../src/components/CookSheet';
 import { AppText, Notice } from '../../src/components/ui';
+import { secondsForStep } from '../../src/cook/cookMode';
 import { settleQuantity, type CookCommit } from '../../src/fridge/pieces';
+import { clearPendingImport, peekPendingImport } from '../../src/import/pending';
 import { formatArabicDate, weekStartingSaturday } from '../../src/home/today';
 import { peopleLabel, togglePlanDay } from '../../src/plan/plan';
 import { PlateMark } from '../../src/recipes/PlateMark';
@@ -49,12 +52,14 @@ interface DraftIngredient {
 interface DraftStep {
   key: string;
   text: string;
+  seconds: number;
 }
 
 export default function RecipeScreen() {
-  const params = useLocalSearchParams<{ id: string; cook?: string }>();
+  const params = useLocalSearchParams<{ id: string; cook?: string; import?: string }>();
   const recipeId = Array.isArray(params.id) ? params.id[0] : params.id;
   const startCook = (Array.isArray(params.cook) ? params.cook[0] : params.cook) === '1';
+  const importing = (Array.isArray(params.import) ? params.import[0] : params.import) === '1';
   const { ready, recipes } = useApp();
   const existing = recipes.find((recipe) => recipe.id === recipeId);
 
@@ -67,7 +72,7 @@ export default function RecipeScreen() {
   }
 
   if (recipeId !== 'new' && !existing) return <MissingRecipe />;
-  return <RecipeForm existing={existing} startCook={startCook} />;
+  return <RecipeForm existing={existing} startCook={startCook} importing={importing} />;
 }
 
 function MissingRecipe() {
@@ -83,25 +88,49 @@ function MissingRecipe() {
   );
 }
 
-function RecipeForm({ existing, startCook }: { existing?: Recipe; startCook?: boolean }) {
+function RecipeForm({
+  existing,
+  startCook,
+  importing,
+}: {
+  existing?: Recipe;
+  startCook?: boolean;
+  importing?: boolean;
+}) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { saveRecipe, deleteRecipe, assignPlan, settings, updateSettings, pantry, cookRecipe } = useApp();
+  const [incoming] = useState(() => (!existing && importing ? peekPendingImport() : null));
   const id = useRef(existing?.id ?? createId()).current;
-  const [name, setName] = useState(existing?.name ?? '');
-  const [minutes, setMinutes] = useState(existing?.minutes ? String(existing.minutes) : '');
+  const [name, setName] = useState(existing?.name ?? incoming?.name ?? '');
+  const [minutes, setMinutes] = useState(
+    existing?.minutes ? String(existing.minutes) : incoming?.minutes ? String(incoming.minutes) : '',
+  );
   const [servings, setServings] = useState(
-    existing?.servings ? String(existing.servings) : existing ? '' : String(settings.planPeople),
+    existing?.servings
+      ? String(existing.servings)
+      : incoming?.servings
+        ? String(incoming.servings)
+        : existing
+          ? ''
+          : String(settings.planPeople),
   );
   const [kind, setKind] = useState<DishKind | null>(existing?.kind ?? null);
   const [vegetarian, setVegetarian] = useState(existing?.vegetarian === true);
   const [favorite, setFavorite] = useState(existing?.favorite === true);
-  const [photoUri, setPhotoUri] = useState<string | null>(existing?.photoUri ?? null);
+  const [photoUri, setPhotoUri] = useState<string | null>(existing?.photoUri ?? incoming?.photoUri ?? null);
+  const [sourceUrl] = useState(existing?.sourceUrl ?? incoming?.sourceUrl ?? '');
+  const [imported] = useState(existing?.imported === true || incoming?.imported === true);
   const [ingredients, setIngredients] = useState<DraftIngredient[]>(
-    existing?.ingredients.map(toDraft) ?? [draftIngredient()],
+    existing?.ingredients.map(toDraft) ??
+      (incoming && incoming.ingredients.length > 0 ? incoming.ingredients.map(toDraft) : [draftIngredient()]),
   );
-  const [steps, setSteps] = useState<DraftStep[]>(existing?.steps.map((text) => ({ key: createId(), text })) ?? []);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [steps, setSteps] = useState<DraftStep[]>(
+    existing?.steps.map((text, index) => ({ key: createId(), text, seconds: existing.stepSeconds?.[index] ?? 0 })) ??
+      incoming?.steps.map((text, index) => ({ key: createId(), text, seconds: incoming.stepSeconds[index] ?? 0 })) ??
+      [],
+  );
+  const [notice, setNotice] = useState<string | null>(incoming?.hint ?? null);
   const [picking, setPicking] = useState(false);
   const [cooking, setCooking] = useState(Boolean(startCook && existing));
   const [cookSheet, setCookSheet] = useState(false);
@@ -163,7 +192,14 @@ function RecipeForm({ existing, startCook }: { existing?: Recipe; startCook?: bo
         category: ingredient.category,
       }))
       .filter((ingredient) => ingredient.name.trim());
-    const cleanedSteps = steps.map((step) => step.text).filter((step) => step.trim());
+    const keptSteps = steps
+      .map((step) => ({ text: step.text.trim(), seconds: step.seconds }))
+      .filter((step) => step.text);
+    const cleanedSteps = keptSteps.map((step) => step.text);
+    const stepSeconds = keptSteps.map((step) => {
+      const detected = secondsForStep(step.text, undefined);
+      return detected > 0 ? detected : step.seconds;
+    });
     if (!name.trim()) {
       setNotice('اكتب اسم الوصفة');
       return null;
@@ -196,6 +232,9 @@ function RecipeForm({ existing, startCook }: { existing?: Recipe; startCook?: bo
       kind,
       vegetarian,
       favorite,
+      stepSeconds,
+      sourceUrl,
+      imported,
     };
   }
 
@@ -236,6 +275,7 @@ function RecipeForm({ existing, startCook }: { existing?: Recipe; startCook?: bo
     const input = validated();
     if (!input) return;
     await saveRecipe(input, id);
+    clearPendingImport();
     router.back();
   }
 
@@ -261,6 +301,7 @@ function RecipeForm({ existing, startCook }: { existing?: Recipe; startCook?: bo
       return;
     }
     await saveRecipe(input, id);
+    clearPendingImport();
     await assignPlan(date, id, true);
     const index = week.findIndex((day) => day.key === date);
     if (index >= 0 && !settings.planDays.includes(index)) {
@@ -352,6 +393,23 @@ function RecipeForm({ existing, startCook }: { existing?: Recipe; startCook?: bo
             </Pressable>
           </View>
         </View>
+
+        {sourceUrl || imported ? (
+          <View style={styles.sourceBox}>
+            <AppText style={styles.sourceLabel}>{sourceUrl ? 'مستوردة من الرابط' : 'مستوردة'}</AppText>
+            {sourceUrl ? (
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel="مصدر الوصفة"
+                onPress={() => void Linking.openURL(sourceUrl)}
+              >
+                <AppText style={styles.sourceUrl} numberOfLines={2}>
+                  {sourceUrl}
+                </AppText>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
 
         <AppText style={styles.fieldLabel}>اسم الوصفة</AppText>
         <TextInput
@@ -590,7 +648,7 @@ function draftIngredient(): DraftIngredient {
 }
 
 function draftStep(): DraftStep {
-  return { key: createId(), text: '' };
+  return { key: createId(), text: '', seconds: 0 };
 }
 
 const styles = StyleSheet.create({
@@ -790,6 +848,23 @@ const styles = StyleSheet.create({
   },
   notice: {
     marginTop: 12,
+  },
+  sourceBox: {
+    marginTop: 14,
+    gap: 4,
+  },
+  sourceLabel: {
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.primaryDark,
+  },
+  sourceUrl: {
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    lineHeight: 20,
+    color: colors.muted,
+    writingDirection: 'ltr',
   },
   sectionHead: {
     marginTop: 24,

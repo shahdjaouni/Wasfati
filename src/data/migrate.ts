@@ -75,6 +75,8 @@ export function migrateRecipe(value: unknown): Recipe | null {
     vegetarian: raw.vegetarian === true ? true : raw.vegetarian === false ? false : undefined,
     favorite: raw.favorite === true ? true : undefined,
     rating: migrateRating(raw.rating),
+    imported: raw.imported === true ? true : undefined,
+    sourceUrl: typeof raw.sourceUrl === 'string' && cleanText(raw.sourceUrl) ? cleanText(raw.sourceUrl) : undefined,
   };
 }
 

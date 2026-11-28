@@ -383,7 +383,7 @@ export default function SettingsScreen() {
         )}
       </View>
 
-      <AppText style={styles.footer}>سُفرة · الإصدار 1.2.0</AppText>
+      <AppText style={styles.footer}>سُفرة · الإصدار 1.2.1</AppText>
     </Screen>
   );
 }

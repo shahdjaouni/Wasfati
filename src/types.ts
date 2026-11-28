@@ -43,6 +43,10 @@ export interface Recipe {
   favorite?: boolean;
   /** Last rating from وضع الطبخ. Missing on older saves and on dishes she has not rated. */
   rating?: CookRating;
+  /** Present when the recipe was brought in from a link or a photo. Older saves omit it. */
+  imported?: boolean;
+  /** The page she imported from, when the source was a link. */
+  sourceUrl?: string;
   createdAt: string;
   updatedAt: string;
 }

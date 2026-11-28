@@ -55,6 +55,11 @@ export type RecipeInput = {
   kind?: DishKind | null;
   vegetarian?: boolean;
   favorite?: boolean;
+  /** Seconds aligned with `steps`. Omitted keeps the previous timers. */
+  stepSeconds?: number[] | null;
+  /** Empty string clears a previous link. Omitted keeps it. */
+  sourceUrl?: string | null;
+  imported?: boolean;
 };
 
 export class Repository {
@@ -350,7 +355,8 @@ export class Repository {
       })
       .filter((ingredient) => ingredient.name);
     const steps = input.steps.map((step) => cleanText(step)).filter(Boolean);
-    const stepSeconds = previous?.stepSeconds
+    const sourceSeconds = Array.isArray(input.stepSeconds) ? input.stepSeconds : previous?.stepSeconds;
+    const stepSeconds = sourceSeconds
       ?.slice(0, steps.length)
       .map((value) => (Number.isFinite(value) && value > 0 ? Math.round(value) : 0));
     return {
@@ -366,6 +372,8 @@ export class Repository {
       vegetarian: input.vegetarian === true ? true : input.vegetarian === false ? false : undefined,
       favorite: input.favorite === true ? true : undefined,
       rating: previous?.rating,
+      imported: input.imported === true || (input.imported == null && previous?.imported === true) ? true : undefined,
+      sourceUrl: optionalSource(input.sourceUrl, previous?.sourceUrl),
       createdAt: previous?.createdAt ?? stamp,
       updatedAt: stamp,
     };
@@ -409,3 +417,12 @@ export class Repository {
 }
 
 export { sanitizeSettings } from './settings';
+
+function optionalSource(value: string | null | undefined, previous: string | undefined): string | undefined {
+  if (typeof value === 'string') {
+    const cleaned = cleanText(value);
+    return cleaned || undefined;
+  }
+  if (value === null) return undefined;
+  return previous;
+}

@@ -58,6 +58,8 @@ describe('cook mode copy', () => {
     expect(secondsForStep('اتركيها على نار هادية.', 600)).toBe(600);
     expect(secondsForStep('اتركيها 10 دقائق.', 0)).toBe(0);
     expect(secondsForStep('اتركيها 10 دقائق.', undefined)).toBe(600);
+    expect(secondsForStep('Simmer for 10 minutes.', undefined)).toBe(600);
+    expect(secondsForStep('Add a mineral.', undefined)).toBe(0);
     expect(secondsForStep('اقلبيها.', undefined)).toBe(0);
     expect(migrateStepSeconds([0, '900', -1, 99999])).toEqual([0, 900, 0, 0]);
     expect(migrateStepSeconds([0, 0])).toBeUndefined();

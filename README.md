@@ -32,9 +32,9 @@ npm run typecheck
 
 ## نسخة المعاينة (بدون خادم تطوير)
 
-ملف التثبيت: [`release/tabkha-preview.apk`](release/tabkha-preview.apk) (33,317,540 بايت، معالج arm64 فقط، الإصدار 1.2.0، versionCode 12).
+ملف التثبيت: [`release/tabkha-preview.apk`](release/tabkha-preview.apk) (33,364,556 بايت، معالج arm64 فقط، الإصدار 1.2.1، versionCode 13).
 
-هذه نسخة جاهزة. جافاسكربت مضمّن داخل الملف، فالتطبيق يفتح مثل أي تطبيق مثبّت ولا يطلب عنوان Metro أو نفقاً. الأيقونة سفرة من فوق: صينية خضراء وصحون فاتحة. من ترس اليوم تفتح الإعدادات: أيام الطبخ وعدد الأشخاص وبداية الأسبوع، ونباتي وأكل خفيف وحساسية وأكلات ما بنحبها، ومفتاح ذكاء اصطناعي في مخزن الجهاز إن حبّيتي. صوّري الفاتورة من ثلاجتي تقرأ الأصناف قبل ما تنضاف، وتشيل اللي كان بالمشتريات. التثبيت فوق 1.1.9 يحدّث التطبيق ويُبقي الوصفات والثلاجة. إذا طلب النظام إذناً، اسمح بالتثبيت من هذا المصدر.
+هذه نسخة جاهزة. جافاسكربت مضمّن داخل الملف، فالتطبيق يفتح مثل أي تطبيق مثبّت ولا يطلب عنوان Metro أو نفقاً. الأيقونة سفرة من فوق: صينية خضراء وصحون فاتحة. من ترس اليوم تفتح الإعدادات: أيام الطبخ وعدد الأشخاص وبداية الأسبوع، ونباتي وأكل خفيف وحساسية وأكلات ما بنحبها، ومفتاح ذكاء اصطناعي في مخزن الجهاز إن حبّيتي. صوّري الفاتورة من ثلاجتي تقرأ الأصناف قبل ما تنضاف، وتشيل اللي كان بالمشتريات. من وصفاتي، استيراد من رابط يجيب الوصفة من الصفحة (أو من مشاركة الرابط إلى سُفرة)، واستيراد من صورة يفتح التعديل بالصورة. التثبيت فوق 1.2.0 يحدّث التطبيق ويُبقي الوصفات والثلاجة. إذا طلب النظام إذناً، اسمح بالتثبيت من هذا المصدر.
 
 تُوقَّع بمفتاح تصحيح أندرويد نفسه حتى يقدر التحديث يمر، وليست نسخة متجر. الحزمة `com.tabkha.app`.
 
@@ -69,9 +69,9 @@ npx expo start --dev-client --tunnel
 
 ## Standalone preview APK
 
-The installable file is [`release/tabkha-preview.apk`](release/tabkha-preview.apk) (33,317,540 bytes, arm64-v8a only, version 1.2.0, versionCode 12). JavaScript and the Arabic fonts are bundled inside the APK, so سُفرة opens like a normal installed app. No Metro server and no tunnel URL. The icon is a top-down sufra: a green tray and cream plates. The gear on اليوم opens settings for the cook plan, vegetarian and light-meal preferences, allergens, dislikes, and an optional AI key kept in the device secure store. صوّري الفاتورة reads a receipt before the rows are added to the fridge and removes anything that was already on the shopping list. RTL from 1.1.1 is unchanged.
+The installable file is [`release/tabkha-preview.apk`](release/tabkha-preview.apk) (33,364,556 bytes, arm64-v8a only, version 1.2.1, versionCode 13). JavaScript and the Arabic fonts are bundled inside the APK, so سُفرة opens like a normal installed app. No Metro server and no tunnel URL. The icon is a top-down sufra: a green tray and cream plates. The gear on اليوم opens settings for the cook plan, vegetarian and light-meal preferences, allergens, dislikes, and an optional AI key kept in the device secure store. صوّري الفاتورة reads a receipt before the rows are added to the fridge and removes anything that was already on the shopping list. وصفاتي can import a recipe from a link (including a shared link) or from a photo, then open it in the editor for review. RTL from 1.1.1 is unchanged.
 
-Copy it to a 64-bit Android phone and open it. Installing over the 1.1.9 preview keeps local recipes and pantry data. Allow installation from that source if Android asks. It is signed with the same Android debug key so the update can replace the previous preview; it is not a Play Store build. Package name: `com.tabkha.app`.
+Copy it to a 64-bit Android phone and open it. Installing over the 1.2.0 preview keeps local recipes and pantry data. Allow installation from that source if Android asks. It is signed with the same Android debug key so the update can replace the previous preview; it is not a Play Store build. Package name: `com.tabkha.app`.
 
 Built locally with `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` after `npx expo prebuild --platform android` (the same shape as the `preview` profile in `eas.json`: an internal APK, not a dev client).
 

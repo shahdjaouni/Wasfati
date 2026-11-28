@@ -83,14 +83,17 @@ export function chipsForStep(step: string, ingredients: readonly Ingredient[]): 
 
 /**
  * Seconds for one step. A saved timer wins, including an explicit 0.
- * Otherwise a phrase such as «10 دقائق» in the step becomes the timer.
+ * Otherwise a phrase such as «10 دقائق» or «10 minutes» in the step becomes the timer.
  */
 export function secondsForStep(step: string, saved: number | undefined): number {
   if (saved != null) {
     if (!Number.isFinite(saved) || saved <= 0) return 0;
     return Math.round(saved);
   }
-  const match = toWesternDigits(step).match(/(\d+)\s*(?:دقايق|دقائق|دقيقة)/);
+  const western = toWesternDigits(step);
+  const match =
+    western.match(/(\d+)\s*(?:دقايق|دقائق|دقيقة)/) ||
+    western.match(/(\d+)\s*(?:minutes|minute|mins|min)(?![a-z])/i);
   if (!match) return 0;
   const minutes = Number(match[1]);
   if (!Number.isFinite(minutes) || minutes <= 0 || minutes > 180) return 0;
