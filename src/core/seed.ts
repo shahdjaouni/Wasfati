@@ -14,7 +14,7 @@ export function createSeedData(ids: () => string, now: () => string): AppData {
     name: string,
     ingredients: Recipe['ingredients'],
     steps: string[],
-    details: { minutes?: number; servings?: number; kind?: DishKind; vegetarian?: boolean } = {},
+    details: { minutes?: number; servings?: number; kind?: DishKind; vegetarian?: boolean; stepSeconds?: number[] } = {},
   ): Recipe => ({
     id: ids(),
     name,
@@ -45,7 +45,7 @@ export function createSeedData(ids: () => string, now: () => string): AppData {
         'يُغطى القدر على نار هادئة حتى ينضج الأرز.',
         'تُقلب في طبق وتُقدّم.',
       ],
-      { minutes: 60, servings: 4, kind: 'main', vegetarian: true },
+      { minutes: 60, servings: 4, kind: 'main', vegetarian: true, stepSeconds: [600, 0, 900, 0] },
     ),
     recipe(
       'مجدرة',

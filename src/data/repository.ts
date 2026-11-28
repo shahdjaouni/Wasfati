@@ -1,6 +1,7 @@
 import { migrateGuestPlan } from '../guests/guests';
 import type {
   AppData,
+  CookRating,
   DishKind,
   GuestPlan,
   Ingredient,
@@ -82,6 +83,13 @@ export class Repository {
         : [recipe, ...data.recipes];
       return { ...data, recipes };
     });
+  }
+
+  async rateRecipe(id: string, rating: CookRating): Promise<AppData> {
+    return this.update((data) => ({
+      ...data,
+      recipes: data.recipes.map((recipe) => (recipe.id === id ? { ...recipe, rating } : recipe)),
+    }));
   }
 
   async deleteRecipe(id: string): Promise<AppData> {
@@ -303,17 +311,22 @@ export class Repository {
       })
       .filter((ingredient) => ingredient.name);
     const steps = input.steps.map((step) => cleanText(step)).filter(Boolean);
+    const stepSeconds = previous?.stepSeconds
+      ?.slice(0, steps.length)
+      .map((value) => (Number.isFinite(value) && value > 0 ? Math.round(value) : 0));
     return {
       id: id ?? this.ids(),
       name: cleanText(input.name),
       ingredients,
       steps,
+      stepSeconds: stepSeconds?.some((value) => value > 0) ? stepSeconds : undefined,
       photoUri: input.photoUri ?? null,
       minutes: optionalCount(input.minutes),
       servings: optionalCount(input.servings),
       kind: input.kind ?? undefined,
       vegetarian: input.vegetarian === true ? true : input.vegetarian === false ? false : undefined,
       favorite: input.favorite === true ? true : undefined,
+      rating: previous?.rating,
       createdAt: previous?.createdAt ?? stamp,
       updatedAt: stamp,
     };

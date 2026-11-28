@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CookMode } from '../../src/components/CookMode';
 import { CookSheet } from '../../src/components/CookSheet';
 import { AppText, Notice } from '../../src/components/ui';
 import { settleQuantity, type CookCommit } from '../../src/fridge/pieces';
@@ -101,7 +102,6 @@ function RecipeForm({ existing, startCook }: { existing?: Recipe; startCook?: bo
   const [notice, setNotice] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [cooking, setCooking] = useState(Boolean(startCook && existing));
-  const [stepIndex, setStepIndex] = useState(0);
   const [cookSheet, setCookSheet] = useState(false);
   const [editingServings, setEditingServings] = useState(false);
   const week = weekStartingSaturday(new Date());
@@ -277,52 +277,15 @@ function RecipeForm({ existing, startCook }: { existing?: Recipe; startCook?: bo
     setKind(DISH_KINDS[(index + 1) % DISH_KINDS.length]);
   }
 
-  if (cooking && existing) {
-    const cookSteps = steps.map((item) => item.text.trim()).filter(Boolean);
-    const shownSteps = cookSteps.length > 0 ? cookSteps : existing.steps;
-    const last = shownSteps.length === 0 || stepIndex >= shownSteps.length - 1;
-    const step = shownSteps[stepIndex] ?? '';
+  if (cooking && liveRecipe) {
     return (
-      <View style={[styles.screen, rtl, styles.cook, { paddingTop: insets.top + 12, paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <Pressable accessibilityRole="button" onPress={() => setCooking(false)} style={styles.back}>
-          <Feather name="chevron-right" size={20} color={colors.text} />
-          <AppText style={styles.backLabel}>الوصفة</AppText>
-        </Pressable>
-        <AppText style={styles.cookName}>{existing.name}</AppText>
-        {shownSteps.length > 0 ? (
-          <AppText style={styles.cookCount}>
-            الخطوة {stepIndex + 1} من {shownSteps.length}
-          </AppText>
-        ) : (
-          <AppText style={styles.cookCount}>ما في خطوات محفوظة. تقدري تسجّلي الطبخة الآن.</AppText>
-        )}
-        {step ? <AppText style={styles.cookStep}>{step}</AppText> : null}
-        <View style={styles.cookActions}>
-          {shownSteps.length > 1 ? (
-            <Pressable
-              accessibilityRole="button"
-              disabled={stepIndex === 0}
-              onPress={() => setStepIndex((index) => Math.max(0, index - 1))}
-              style={[styles.secondaryGrow, stepIndex === 0 && styles.cookDisabled]}
-            >
-              <AppText style={styles.secondaryText}>السابقة</AppText>
-            </Pressable>
-          ) : null}
-          {last ? (
-            <Pressable accessibilityRole="button" onPress={() => setCookSheet(true)} style={styles.primary}>
-              <AppText style={styles.primaryText}>طبختها</AppText>
-            </Pressable>
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setStepIndex((index) => Math.min(shownSteps.length - 1, index + 1))}
-              style={styles.primary}
-            >
-              <AppText style={styles.primaryText}>التالية</AppText>
-            </Pressable>
-          )}
-        </View>
-        {liveRecipe ? (
+      <View style={[styles.screen, { backgroundColor: '#18211B' }]}>
+        <CookMode
+          recipe={liveRecipe}
+          pantry={pantry}
+          onClose={() => setCooking(false)}
+          onUpdateFridge={() => setCookSheet(true)}
+        />
         <CookSheet
           recipe={liveRecipe}
           pantry={pantry}
@@ -330,7 +293,6 @@ function RecipeForm({ existing, startCook }: { existing?: Recipe; startCook?: bo
           onClose={() => setCookSheet(false)}
           onConfirm={(result) => void confirmCooked(result)}
         />
-        ) : null}
       </View>
     );
   }
@@ -1020,35 +982,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     ...rtl,
-  },
-  cook: {
-    paddingHorizontal: 20,
-    gap: 12,
-  },
-  cookName: {
-    fontFamily: fonts.heading,
-    fontSize: 28,
-    lineHeight: 40,
-  },
-  cookCount: {
-    fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 22,
-    color: colors.muted,
-  },
-  cookStep: {
-    fontFamily: fonts.regular,
-    fontSize: 20,
-    lineHeight: 34,
-  },
-  cookActions: {
-    marginTop: 'auto',
-    flexDirection: 'row',
-    gap: 8,
-    ...rtl,
-  },
-  cookDisabled: {
-    opacity: 0.4,
   },
   primary: {
     flex: 1,

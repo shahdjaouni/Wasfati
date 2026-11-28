@@ -1,3 +1,4 @@
+import { ratingBonus } from '../cook/cookMode';
 import type { Ingredient, PantryItem, Recipe } from '../types';
 import { coverage, linkRecipeToPantry } from './match';
 import { cleanText } from './text';
@@ -16,8 +17,8 @@ export function rankRecipes(recipes: Recipe[], pantry: PantryItem[], excludeIds:
     .filter((recipe) => !excluded.has(recipe.id))
     .map((recipe) => ({ recipe, link: linkRecipeToPantry(recipe, pantry) }))
     .sort((a, b) => {
-      const byCoverage = coverage(b.link) - coverage(a.link);
-      if (byCoverage !== 0) return byCoverage;
+      const byScore = coverage(b.link) + ratingBonus(b.recipe.rating) - (coverage(a.link) + ratingBonus(a.recipe.rating));
+      if (byScore !== 0) return byScore;
       if (b.link.haveCount !== a.link.haveCount) return b.link.haveCount - a.link.haveCount;
       const missingA = a.link.total - a.link.haveCount;
       const missingB = b.link.total - b.link.haveCount;

@@ -19,11 +19,20 @@ export const DISH_KIND_LABELS: Record<DishKind, string> = {
   sweet: 'حلو',
 };
 
+/** How the last cook of this dish turned out. Missing means she has not rated it. */
+export const COOK_RATINGS = ['great', 'ok', 'improve'] as const;
+export type CookRating = (typeof COOK_RATINGS)[number];
+
 export interface Recipe {
   id: string;
   name: string;
   ingredients: Ingredient[];
   steps: string[];
+  /**
+   * Optional timer for each step, in seconds. Aligned with `steps`.
+   * A missing entry or 0 means that step has no timer. Older saves have no array.
+   */
+  stepSeconds?: number[];
   photoUri?: string | null;
   /** Optional. Absent on older saved recipes until someone fills the form. */
   minutes?: number;
@@ -32,6 +41,8 @@ export interface Recipe {
   vegetarian?: boolean;
   /** Saved by the cook. Missing means not a favorite, including recipes from older versions. */
   favorite?: boolean;
+  /** Last rating from وضع الطبخ. Missing on older saves and on dishes she has not rated. */
+  rating?: CookRating;
   createdAt: string;
   updatedAt: string;
 }

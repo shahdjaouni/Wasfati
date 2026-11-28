@@ -1,7 +1,7 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ShoppingLine } from '../core/shopping';
 import type { CookCommit, PantryWrite } from '../fridge/pieces';
-import type { AppData, GuestPlan, PantryItem, PantryPatch, PlanSlot, Settings } from '../types';
+import type { AppData, CookRating, GuestPlan, PantryItem, PantryPatch, PlanSlot, Settings } from '../types';
 import { defaultGuestPlan } from '../guests/guests';
 import { defaultSettings } from '../types';
 import { deviceStorage } from '../data/asyncStorage';
@@ -34,6 +34,7 @@ interface AppState {
   deleteShopping: (id: string) => Promise<void>;
   clearChecked: () => Promise<void>;
   markCooked: (recipeId: string, recipeName: string) => Promise<void>;
+  rateRecipe: (id: string, rating: CookRating) => Promise<void>;
   cookRecipe: (input: {
     recipeId: string;
     recipeName: string;
@@ -129,6 +130,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       async markCooked(recipeId, recipeName) {
         setData(await repoRef.current.markCooked(recipeId, recipeName));
+      },
+      async rateRecipe(id, rating) {
+        setData(await repoRef.current.rateRecipe(id, rating));
       },
       async cookRecipe(input) {
         const result = await repoRef.current.applyCooking({

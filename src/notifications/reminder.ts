@@ -17,10 +17,10 @@ export async function syncShoppingReminder(settings: Settings): Promise<{ ok: bo
   }
 
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({
+    handleNotification: async (notification) => ({
       shouldShowBanner: true,
       shouldShowList: true,
-      shouldPlaySound: false,
+      shouldPlaySound: notification.request.content.data?.kind === 'step-timer',
       shouldSetBadge: false,
     }),
   });

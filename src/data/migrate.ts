@@ -2,9 +2,11 @@ import { coerceCategory, cleanText } from '../core/text';
 import { sanitizeRate, settleQuantity } from '../fridge/pieces';
 import { migrateGuestPlan } from '../guests/guests';
 import {
+  COOK_RATINGS,
   DISH_KINDS,
   type AppData,
   type CookEntry,
+  type CookRating,
   type DishKind,
   type Ingredient,
   type IngredientCategory,
@@ -30,6 +32,21 @@ function optionalKind(value: unknown): DishKind | undefined {
   return DISH_KINDS.includes(value as DishKind) ? (value as DishKind) : undefined;
 }
 
+function migrateRating(value: unknown): CookRating | undefined {
+  return COOK_RATINGS.includes(value as CookRating) ? (value as CookRating) : undefined;
+}
+
+/** Keep real timers. Junk, zero, and an all-zero list become nothing so old saves stay unchanged. */
+export function migrateStepSeconds(value: unknown): number[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const seconds = value.map((item) => {
+    const number = typeof item === 'number' ? item : typeof item === 'string' && item.trim() ? Number(item) : NaN;
+    if (!Number.isFinite(number) || number <= 0 || number > 3 * 60 * 60) return 0;
+    return Math.round(number);
+  });
+  return seconds.some((item) => item > 0) ? seconds : undefined;
+}
+
 function migrateIngredient(value: unknown): Ingredient | null {
   if (!value || typeof value !== 'object') return null;
   const raw = value as Ingredient;
@@ -51,11 +68,13 @@ export function migrateRecipe(value: unknown): Recipe | null {
       ? raw.ingredients.map(migrateIngredient).filter((item): item is Ingredient => item !== null)
       : [],
     steps: Array.isArray(raw.steps) ? raw.steps : [],
+    stepSeconds: migrateStepSeconds(raw.stepSeconds),
     minutes: optionalCount(raw.minutes),
     servings: optionalCount(raw.servings),
     kind: optionalKind(raw.kind),
     vegetarian: raw.vegetarian === true ? true : raw.vegetarian === false ? false : undefined,
     favorite: raw.favorite === true ? true : undefined,
+    rating: migrateRating(raw.rating),
   };
 }
 
